@@ -273,19 +273,17 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
       <div className="card stack" style={{ marginTop: 12 }}>
         <h2>🔐 Conta e sincronização</h2>
         <p className="muted small">
-          {auth.user
-            ? `Conectado como ${auth.user.email}. Seus dados são sincronizados com sua conta.`
-            : 'A conta é opcional: crie ou entre para sincronizar seus dados entre dispositivos. Sem conta, tudo fica somente neste dispositivo.'}
+          Conectado como {auth.user?.email}.
         </p>
         <button className="btn btn-sm btn-secondary" onClick={onAbrirConta} type="button">
-          {auth.user ? 'Gerenciar conta' : 'Entrar ou criar conta'}
+          Gerenciar conta
         </button>
       </div>
 
       <div className="card stack" style={{ marginTop: 12 }}>
         <h2>💾 Seus dados</h2>
         <p className="muted small">
-          Sem conta, tudo fica somente neste dispositivo, sem envio para servidores. Faça backup
+          O diário também fica salvo neste navegador. Faça backup
           antes de limpar o navegador.
         </p>
         <div className="row wrap">

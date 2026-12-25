@@ -3,9 +3,8 @@
 App de registro alimentar e movimento com catálogo determinístico por 100 g / 100 ml, metas
 adaptáveis (emagrecer, ganhar peso, manter ou acompanhamento leve) e gamificação sem culpa.
 
-Roda **100% offline e sem custo** como PWA instalável no celular pelo navegador. A conta (email +
-senha) é **opcional** e permite uso por várias pessoas com dados separados e sincronização entre
-dispositivos via Supabase gratuito.
+O acesso exige **login com email e senha** pelo Supabase. A primeira sincronização de cada
+sessão requer conexão. Depois, o diário aceita alterações offline enquanto a sessão estiver válida.
 Publicado em https://drevolo.github.io/capiba/
 
 ## Como rodar
@@ -23,8 +22,7 @@ executando `npm ci`, `npm test`, `npm run build` e publicando `dist/`.
 
 ## Funcionalidades
 
-- **Onboarding em 4 passos**: objetivo, dados corporais, cálculo transparente da meta + ajuste manual,
-  e configuração opcional da conta (email + senha para sincronizar).
+- **Configuração após o login** em três passos com objetivo, dados corporais e revisão da meta.
   Triagem de risco (menor de 18, gravidez, lactação, TCA, diabetes/renal) ativa o *Modo Leve* sem
   meta calórica restritiva.
 - **Catálogo local de 50 alimentos** (`src/data/foods.json`): valores por 100 g/100 ml com fonte
@@ -48,12 +46,11 @@ executando `npm ci`, `npm test`, `npm run build` e publicando `dist/`.
   respeitando o piso calórico. Meta semanal de movimento editável (referência OMS: 150 min
   moderados / 75 intensos; desligada no Modo Leve).
 
-## Conta e banco multi-usuário (opcional)
+## Conta e banco multi-usuário
 
-Sem configuração, o Capiba continua 100% offline como convidado, gravando em `localStorage`
-(`capiba.state.v1`, formato versionado v2 com migração automática de v1).
-
-Para permitir várias pessoas com dados isolados:
+O Supabase é obrigatório. Sem configuração, a tela de entrada informa que o login está indisponível.
+O diário continua armazenado em `localStorage` após sair, mas a interface só é liberada após
+autenticar a mesma conta e concluir a sincronização inicial.
 
 1. Crie um projeto gratuito no Supabase e habilite **Email + senha** em Authentication.
 2. Execute `supabase/schema.sql` no SQL Editor: cria 8 tabelas (`capiba_user_settings`,
@@ -64,13 +61,13 @@ Para permitir várias pessoas com dados isolados:
    GitHub, defina as mesmas duas variáveis em *Settings → Secrets and variables → Actions →
    Variables* para o build do Pages. Detalhes em `supabase/README.md`.
 
-O login/cadastro faz parte da **configuração da conta** (último passo do onboarding, depois da meta)
-e fica acessível depois em **Capiba → Conta e sincronização**, sem ocupar uma aba na navegação.
+A tela inicial oferece login e cadastro. Após entrar, use **Capiba → Conta e sincronização**
+para conferir a sincronização ou sair. A recarga da página exige novo login.
 Ao entrar, o app compara o diário local e o remoto com a última versão confirmada.
 Alterações independentes são combinadas. Se houver conflito no mesmo registro, a tela da conta
 permite escolher a versão a manter. Ao reconectar, o app consulta o servidor novamente.
 Sair mantém o diário e o vínculo com a conta no navegador. Para outra conta, use um perfil
-separado do navegador. Em um dispositivo compartilhado, sair não oculta o histórico local.
+separado do navegador. O bloqueio da interface não criptografa os dados locais.
 
 **Atualização do banco** — aplique o esquema atualizado antes de publicar o cliente.
 A versão anterior da função de gravação é substituída. Consulte `supabase/README.md`.
@@ -84,7 +81,7 @@ A chave `anon` é pública por design — o isolamento entre pessoas é garantid
 
 ## Backup
 
-Ao limpar dados do navegador ou trocar de aparelho sem conta, use **Capiba → Seus dados →
+Ao limpar dados do navegador ou trocar de aparelho, use **Capiba → Seus dados →
 Exportar JSON**. Importações passam por validação estrita e substituem o estado atual (com
 confirmação prévia). O formato é estável e documentado em `src/types.ts` (`AppState`).
 
@@ -102,7 +99,7 @@ src/
 ├── domain/dates.ts            # datas locais e média móvel 7d
 ├── domain/companion.ts        # XP, nível, conquistas, humor
 ├── storage/db.ts              # persistência localStorage versionada (v2), validação + backup
-├── services/supabase.ts       # cliente opcional do Supabase + mensagens de erro
+├── services/supabase.ts       # cliente do Supabase + mensagens de erro
 ├── services/sync.ts           # mesclagem local ↔ remoto e chamadas RPC
 ├── state/useCapiba.ts         # ações e estado da aplicação
 ├── state/useAuth.ts           # sessão, sync automático e modo offline

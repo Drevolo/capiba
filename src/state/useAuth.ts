@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import type { AppState } from '../types';
 import { ehSessaoExpirada, mensagemErroAuth, supabase } from '../services/supabase';
 import { carregarEstadoRemoto, iguais, mesclarEstados, salvarEstadoRemoto } from '../services/sync';
@@ -28,9 +28,10 @@ function ehConflito(erro: unknown): boolean {
   return /CONFLITO_SINCRONIZACAO/i.test(msg);
 }
 
-/** Sessão + sincronização híbrida: convidado offline ou conta no Supabase. */
+/** O diário só é liberado após autenticação e sincronização inicial da mesma conta. */
 export function useAuth(state: AppState, substituirEstado: (novo: AppState) => void) {
   const [user, setUser] = useState<User | null>(null);
+  const [contaLiberada, setContaLiberada] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusSync>('desligada');
   const [erroSync, setErroSync] = useState('');
   const [sincronizando, setSincronizando] = useState(false);
@@ -50,7 +51,7 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
 
   const encerrarSessaoExpirada = useCallback((erro: unknown): boolean => {
     if (!ehSessaoExpirada(erro)) return false;
-    void supabase?.auth.signOut();
+    void supabase?.auth.signOut({ scope: 'local' });
     setUser(null);
     return true;
   }, []);
@@ -118,6 +119,7 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
               ultimoSalvoRef.current = JSON.stringify(atual);
             }
             repetir.current = !iguais(proximo, confirmado);
+            setContaLiberada(userId);
             setStatus(repetir.current ? 'pendente' : 'sincronizado');
             return;
           } catch (e) {
@@ -147,20 +149,52 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
   useEffect(() => {
     if (!supabase) return;
     let ativo = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (ativo) setUser(data.session?.user ?? null);
-    });
+    let recebeuEvento = false;
+    let temporizador: number | undefined;
+    let expiraEm = 0;
+
+    function verificarValidade() {
+      window.clearTimeout(temporizador);
+      if (!ativo || !expiraEm) return;
+      const restante = expiraEm - Date.now();
+      if (restante <= 0) {
+        expiraEm = 0;
+        encerrarSessaoExpirada(new Error('JWT expired'));
+        return;
+      }
+      temporizador = window.setTimeout(verificarValidade, Math.min(restante, 2147483647));
+    }
+
+    function aplicarSessao(sessao: Session | null) {
+      if (!ativo) return;
+      expiraEm = (sessao?.expires_at ?? 0) * 1000;
+      setUser(sessao?.user ?? null);
+      verificarValidade();
+    }
+
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (ativo) setUser(session?.user ?? null);
+      recebeuEvento = true;
+      aplicarSessao(session);
     });
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!recebeuEvento) aplicarSessao(data.session);
+    }).catch(() => {
+      if (!recebeuEvento) aplicarSessao(null);
+    });
+    document.addEventListener('visibilitychange', verificarValidade);
+    window.addEventListener('pageshow', verificarValidade);
     return () => {
       ativo = false;
+      window.clearTimeout(temporizador);
+      document.removeEventListener('visibilitychange', verificarValidade);
+      window.removeEventListener('pageshow', verificarValidade);
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [encerrarSessaoExpirada]);
 
   const userId = user?.id;
   useEffect(() => {
+    setContaLiberada(null);
     contaAtivaRef.current = userId ?? null;
     ultimoSalvoRef.current = '';
     escolhas.current.clear();
@@ -230,14 +264,16 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
     if (!supabase) return;
     contaAtivaRef.current = null;
     geracao.current++;
-    await supabase.auth.signOut();
     setUser(null);
+    setContaLiberada(null);
     setStatus('desligada');
     setErroSync('');
+    await supabase.auth.signOut({ scope: 'local' });
   }, []);
 
   return {
     user,
+    acessoLiberado: !!user && contaLiberada === user.id,
     status,
     erroSync,
     sincronizando,

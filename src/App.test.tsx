@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
+
+vi.mock('./state/useAuth', () => ({
+  useAuth: () => ({ user: { id: 'teste', email: 'teste@exemplo.com' }, acessoLiberado: true }),
+}));
 
 beforeEach(() => {
   localStorage.clear();
@@ -15,8 +19,7 @@ function nav(): HTMLElement {
 async function concluirOnboarding(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Continuar' }));
   await user.click(screen.getByRole('button', { name: 'Continuar' }));
-  await user.click(screen.getByRole('button', { name: 'Continuar' }));
-  await user.click(screen.getByRole('button', { name: 'Continuar sem conta (offline)' }));
+  await user.click(screen.getByRole('button', { name: 'Começar no Capiba' }));
 }
 
 describe('fluxo principal do Capiba', () => {
@@ -95,25 +98,13 @@ describe('fluxo principal do Capiba', () => {
     expect(screen.getByText('de 1724 kcal')).toBeTruthy();
   });
 
-  it('configura a conta no onboarding e permite acessá-la depois pela aba Capiba', async () => {
+  it('exibe a conta na aba Capiba após a configuração', async () => {
     const user = userEvent.setup();
     render(<App />);
-
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
-
-    expect(screen.getByRole('heading', { name: 'Sua conta (opcional)' })).toBeTruthy();
-    expect(screen.getByText('Conta não configurada neste build')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Continuar sem conta (offline)' })).toBeTruthy();
-
-    await user.click(screen.getByRole('button', { name: 'Continuar sem conta (offline)' }));
+    await concluirOnboarding(user);
     expect(within(nav()).getAllByRole('button')).toHaveLength(5);
     await user.click(screen.getByRole('button', { name: 'Capiba' }));
-    expect(screen.getByRole('button', { name: 'Entrar ou criar conta' })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Entrar ou criar conta' }));
-    expect(screen.getByRole('heading', { name: 'Entrar no Capiba' })).toBeTruthy();
-    expect(screen.getByText('Conta não configurada neste build')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Gerenciar conta' })).toBeTruthy();
   });
 
   it('valida peso desejado no onboarding antes de gravar o perfil', async () => {

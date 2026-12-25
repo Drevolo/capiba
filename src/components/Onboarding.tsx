@@ -3,7 +3,6 @@ import type { Atividade, Objetivo, Sexo, UserProfile } from '../types';
 import type { AuthActions } from '../state/useAuth';
 import { addDays, hojeISO } from '../domain/dates';
 import { LABEL_OBJETIVO, calcularMeta, flagsDeRisco } from '../domain/goals';
-import { TabConta } from './TabConta';
 
 const CONDICOES = [
   { id: 'gravidez', label: 'Gravidez ou gestante' },
@@ -111,23 +110,21 @@ export function Onboarding({ onConcluir, auth }: Props) {
         return setErro('Informe uma meta de proteína entre 1 e 2.000 g.');
       }
     }
-    if (passo < 3) setPasso(passo + 1);
+    if (passo === 2) onConcluir(perfilFinal);
+    else setPasso(passo + 1);
   }
 
   return (
     <div className="main">
-      {passo < 3 && (
-        <div className="header">
-          <div>
-            <p className="muted small">CAPIBA · CONFIGURAÇÃO</p>
-            <h1>{passo === 0 ? 'Qual é o seu objetivo?' : passo === 1 ? 'Sobre você' : 'Sua meta'}</h1>
-          </div>
-          <span style={{ fontSize: 32 }}>🦫</span>
+      <div className="header">
+        <div>
+          <p className="muted small">CAPIBA · CONFIGURAÇÃO</p>
+          <h1>{passo === 0 ? 'Qual é o seu objetivo?' : passo === 1 ? 'Sobre você' : 'Sua meta'}</h1>
         </div>
-      )}
-
-      <div className="step-dots" role="progressbar" aria-label="Configuração" aria-valuemin={1} aria-valuemax={4} aria-valuenow={passo + 1}>
-        {[0, 1, 2, 3].map((i) => (
+        <span style={{ fontSize: 32 }}>🦫</span>
+      </div>
+      <div className="step-dots" role="progressbar" aria-label="Configuração" aria-valuemin={1} aria-valuemax={3} aria-valuenow={passo + 1}>
+        {[0, 1, 2].map((i) => (
           <span key={i} className={i <= passo ? 'on' : ''} />
         ))}
       </div>
@@ -326,27 +323,19 @@ export function Onboarding({ onConcluir, auth }: Props) {
 
       {erro && <p role="alert" className="notice" style={{ marginTop: 12 }}>{erro}</p>}
 
-      {passo < 3 ? (
-        <div className="row" style={{ marginTop: 20 }}>
-          {passo > 0 && (
-            <button className="btn btn-secondary" onClick={() => { setErro(''); setPasso(passo - 1); }} type="button">
-              Voltar
-            </button>
-          )}
-          <button className="btn grow" onClick={avancar} type="button">
-            Continuar
+      <div className="row" style={{ marginTop: 20 }}>
+        {passo > 0 && (
+          <button className="btn btn-secondary" onClick={() => { setErro(''); setPasso(passo - 1); }} type="button">
+            Voltar
           </button>
-        </div>
-      ) : (
-        <TabConta
-          auth={auth}
-          etiqueta="CAPIBA · CONFIGURAÇÃO"
-          titulo="Sua conta (opcional)"
-          onVoltar={() => setPasso(2)}
-          onPular={() => onConcluir(perfilFinal)}
-          rotuloPular={auth.user ? 'Começar no Capiba' : 'Continuar sem conta (offline)'}
-        />
-      )}
+        )}
+        <button className="btn grow" onClick={avancar} type="button">
+          {passo === 2 ? 'Começar no Capiba' : 'Continuar'}
+        </button>
+      </div>
+      <button className="btn btn-ghost btn-sm" type="button" onClick={() => void auth.sair()}>
+        Sair
+      </button>
     </div>
   );
 }

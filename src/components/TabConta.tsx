@@ -3,7 +3,7 @@ import type { AuthActions, StatusSync } from '../state/useAuth';
 import { sincronizacaoConfigurada } from '../services/supabase';
 
 const STATUS: Record<StatusSync, { texto: string; estilo: string }> = {
-  desligada: { texto: 'Convidado · dados só neste dispositivo', estilo: 'pill' },
+  desligada: { texto: 'Verificando acesso', estilo: 'pill' },
   sincronizado: { texto: 'Sincronizado com sua conta', estilo: 'pill' },
   sincronizando: { texto: 'Sincronizando…', estilo: 'pill' },
   pendente: { texto: 'Alterações pendentes', estilo: 'pill accent' },
@@ -37,20 +37,11 @@ function resumo(valor: unknown): string {
 interface Props {
   auth: AuthActions;
   onVoltar?: () => void;
-  /** No onboarding, permite seguir como convidado sem criar conta. */
-  onPular?: () => void;
-  rotuloPular?: string;
-  etiqueta?: string;
-  titulo?: string;
 }
 
 export function TabConta({
   auth,
   onVoltar,
-  onPular,
-  rotuloPular = 'Continuar sem conta (offline)',
-  etiqueta = 'SEU ESPAÇO',
-  titulo,
 }: Props) {
   const [modo, setModo] = useState<'entrar' | 'criar'>('entrar');
   const [email, setEmail] = useState('');
@@ -90,8 +81,8 @@ export function TabConta({
     <div>
       <div className="header">
         <div>
-          <p className="muted small">{etiqueta}</p>
-          <h1>{titulo ?? (auth.user ? 'Sua conta' : 'Entrar no Capiba')}</h1>
+          <p className="muted small">SEU ESPAÇO</p>
+          <h1>{auth.user ? 'Sua conta' : 'Entrar no Capiba'}</h1>
         </div>
         <span style={{ fontSize: 32 }} aria-hidden="true">🔐</span>
       </div>
@@ -104,17 +95,8 @@ export function TabConta({
 
       {!sincronizacaoConfigurada ? (
         <div className="card stack">
-          <h3>Conta não configurada neste build</h3>
-          <p className="muted" style={{ lineHeight: 1.5 }}>
-            Esta instalação do Capiba roda somente como convidado, 100% offline. Para ativar contas e
-            sincronização entre dispositivos, configure <code>VITE_SUPABASE_URL</code> e{' '}
-            <code>VITE_SUPABASE_ANON_KEY</code> e execute <code>supabase/schema.sql</code> no seu
-            projeto Supabase.
-          </p>
-          <div className="notice info">
-            Seus registros continuam salvos neste dispositivo e você pode exportar um backup JSON na
-            aba Capiba.
-          </div>
+          <h3>Login indisponível</h3>
+          <p role="alert">A autenticação ainda não foi configurada. O acesso ao diário está bloqueado.</p>
         </div>
       ) : auth.user ? (
         <div className="stack">
@@ -160,9 +142,9 @@ export function TabConta({
           <div className="card">
             <h3>Como seus dados ficam</h3>
             <p className="muted small" style={{ marginTop: 8, lineHeight: 1.55 }}>
-              Confira acima se a sincronização foi concluída. Cada alteração é sincronizada automaticamente; sem internet, o app continua
-              funcionando e envia as mudanças quando a conexão voltar. Sair não apaga os dados locais.
-              No banco, cada pessoa acessa somente os próprios registros.
+              O diário abre após a primeira sincronização. Durante uma sessão válida, você pode
+              registrar alterações sem internet. Elas serão enviadas quando a conexão voltar.
+              Sair bloqueia o acesso e mantém os dados salvos neste navegador.
             </p>
             <p className="muted small" style={{ lineHeight: 1.55 }}>
               <strong>Segurança:</strong> seu login fica apenas na memória, sem token salvo no
@@ -230,22 +212,9 @@ export function TabConta({
           </form>
 
           <p className="muted small" style={{ lineHeight: 1.5 }}>
-            A conta é <strong>opcional</strong>: você pode continuar usando o Capiba como convidado,
-            sem email, senha ou conexão. Seus dados locais são mesclados com a conta ao entrar.
+            Entre ou crie uma conta para acessar seu diário. Ao recarregar a página, será preciso entrar novamente.
           </p>
         </div>
-      )}
-
-      {onPular && (
-        <button
-          className="btn btn-secondary btn-block"
-          type="button"
-          disabled={auth.sincronizando || !!conflito}
-          onClick={onPular}
-          style={{ marginTop: 12 }}
-        >
-          {rotuloPular}
-        </button>
       )}
     </div>
   );

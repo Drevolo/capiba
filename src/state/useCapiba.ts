@@ -30,7 +30,7 @@ export function useCapiba() {
   const [erroPersistencia, setErroPersistencia] = useState(false);
 
   useEffect(() => {
-    if (inicial.corrompido && state === inicial.state) return;
+    if (state === inicial.state) return;
     const ok = salvarEstado(state);
     setErroPersistencia(!ok);
   }, [state, inicial]);

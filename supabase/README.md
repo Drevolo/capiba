@@ -1,8 +1,7 @@
 # Supabase — banco multi-usuário do Capiba
 
-O Capiba funciona **sem conta e 100% offline** por padrão (`localStorage`). A conta de usuário é
-opcional e serve para sincronizar os dados entre dispositivos, com isolamento por pessoa via
-Row Level Security (RLS).
+O Capiba exige login e sincronização inicial pelo Supabase. O diário fica bloqueado na interface
+após logout, recarga ou expiração de sessão. Durante uma sessão válida, o diário funciona offline.
 
 ## Configuração (uma vez, plano gratuito)
 
@@ -22,8 +21,7 @@ VITE_SUPABASE_ANON_KEY=sua-anon-public-key
 6. No GitHub, adicione as mesmas duas variáveis em **Settings → Secrets and variables → Actions →
    Variables** (`VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`) para que o build publicado no GitHub
    Pages também habilite a configuração de conta. A anon key é pública por design; a proteção é o
-   RLS. Sem elas, o app continua funcionando como convidado e a tela de conta informa que a
-   sincronização não está configurada.
+   RLS. Sem as duas variáveis o aplicativo bloqueia o acesso.
 
 ## Atualização e sincronização
 
@@ -40,7 +38,7 @@ A mudança de assinatura exige atualização coordenada dos clientes. Recarregue
   a mesclagem diferencia remoções de inclusões. Sem base, preserva registros dos dois lados.
   Conflitos no mesmo campo do perfil ou no mesmo registro aguardam escolha na tela da conta.
 - Sair preserva o diário e o vínculo local com a conta. O login fica na memória da aba.
-  Para outro usuário, use outro perfil do navegador. O histórico local permanece visível ao sair.
+  Para outro usuário, use outro perfil do navegador. Os dados permanecem no armazenamento do navegador após sair.
 - As tabelas têm RLS e acesso direto revogado para os papéis da aplicação. As funções
   `security definer` usam caminhos de busca vazios, nomes qualificados e `auth.uid()`.
   O cliente usa somente a chave pública. Nunca inclua uma chave administrativa no build.

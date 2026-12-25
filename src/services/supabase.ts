@@ -32,7 +32,7 @@ function limparSessoesPersistidas(): void {
 
 limparSessoesPersistidas();
 
-/** Sem variáveis configuradas, o app permanece 100% offline como convidado. */
+/** Sem as variáveis, o acesso permanece bloqueado. */
 export const sincronizacaoConfigurada = Boolean(url && anonKey);
 
 export const supabase: SupabaseClient | null = sincronizacaoConfigurada

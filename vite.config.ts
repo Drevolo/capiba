@@ -16,7 +16,7 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
-    // Testes não devem depender de .env.local do desenvolvedor (build convidado por padrão).
+    // Testes não devem depender de .env.local do desenvolvedor (login indisponível por padrão).
     env: {
       VITE_SUPABASE_URL: '',
       VITE_SUPABASE_ANON_KEY: '',

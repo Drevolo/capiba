@@ -4,7 +4,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 
 const fake = vi.hoisted(() => ({
-  session: null as { user: { id: string; email: string } } | null,
+  session: null as { expires_at?: number; user: { id: string; email: string } } | null,
   listeners: [] as Array<(event: string, session: unknown) => void>,
   remote: null as unknown,
   getSession: vi.fn(),
@@ -75,33 +75,30 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function irParaContaNoOnboarding(user: ReturnType<typeof userEvent.setup>) {
+async function configurarPerfil(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Continuar' }));
   await user.click(screen.getByRole('button', { name: 'Continuar' }));
-  await user.click(screen.getByRole('button', { name: 'Continuar' }));
-  await user.click(screen.getByRole('button', { name: 'Continuar' }));
+  await user.click(screen.getByRole('button', { name: 'Começar no Capiba' }));
 }
 
 describe('tela de login e conta (Supabase configurado)', () => {
   it('entra com email/senha, sincroniza sem persistir token e permite sair', async () => {
     const user = userEvent.setup();
     render(<AppComponent />);
-    await irParaContaNoOnboarding(user);
 
-    expect(screen.getByRole('heading', { name: 'Sua conta (opcional)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Entrar no Capiba' })).toBeTruthy();
     await user.type(screen.getByLabelText('Email'), '  Gabi@Exemplo.com ');
     await user.type(screen.getByLabelText(/Senha/), 'senha123');
     await user.click(screen.getByRole('button', { name: 'Entrar e sincronizar' }));
 
     expect(fake.signIn).toHaveBeenCalledWith({ email: 'gabi@exemplo.com', password: 'senha123' });
-    expect(await screen.findByText('gabi@exemplo.com')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Começar no Capiba' })).toBeTruthy();
+    await configurarPerfil(user);
     await waitFor(() => expect(fake.rpc).toHaveBeenCalledWith('capiba_save_state', expect.anything()));
 
     // Sessão permanece somente em memória: nenhum token é gravado no navegador.
     expect(localStorage.getItem('sb-projeto-auth-token')).toBeNull();
     expect(sessionStorage.getItem('sb-projeto-auth-token')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Começar no Capiba' }));
     expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Capiba' }));
@@ -111,12 +108,12 @@ describe('tela de login e conta (Supabase configurado)', () => {
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Entrar no Capiba' })).toBeTruthy());
     expect(fake.signOut).toHaveBeenCalled();
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 
   it('valida email/senha no cliente e traduz credenciais inválidas', async () => {
     const user = userEvent.setup();
     render(<AppComponent />);
-    await irParaContaNoOnboarding(user);
 
     await user.type(screen.getByLabelText('Email'), 'nao-e-email');
     await user.type(screen.getByLabelText(/Senha/), '123');
@@ -139,7 +136,6 @@ describe('tela de login e conta (Supabase configurado)', () => {
   it('exibe confirmação de email ao criar conta sem sessão imediata', async () => {
     const user = userEvent.setup();
     render(<AppComponent />);
-    await irParaContaNoOnboarding(user);
 
     await user.click(screen.getByRole('button', { name: 'Criar conta' }));
     await user.type(screen.getByLabelText('Email'), 'nova@exemplo.com');
@@ -153,18 +149,20 @@ describe('tela de login e conta (Supabase configurado)', () => {
   it('força novo login quando a sessão expira durante a sincronização', async () => {
     const user = userEvent.setup();
     render(<AppComponent />);
-    await irParaContaNoOnboarding(user);
 
     await user.type(screen.getByLabelText('Email'), 'gabi@exemplo.com');
     await user.type(screen.getByLabelText(/Senha/), 'senha123');
     await user.click(screen.getByRole('button', { name: 'Entrar e sincronizar' }));
-    expect(await screen.findByText('gabi@exemplo.com')).toBeTruthy();
+    await configurarPerfil(user);
+    await user.click(screen.getByRole('button', { name: 'Capiba' }));
+    await user.click(screen.getByRole('button', { name: 'Gerenciar conta' }));
 
     fake.rpc.mockResolvedValueOnce({ data: null, error: { message: 'JWT expired' } });
     await user.click(screen.getByRole('button', { name: 'Sincronizar agora' }));
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Entrar e sincronizar' })).toBeTruthy());
     expect(fake.signOut).toHaveBeenCalled();
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 });
 
@@ -176,7 +174,6 @@ it('não envia um diário vinculado a outra conta', async () => {
   localStorage.setItem('capiba.conta.v1', 'outra-conta');
   fake.session = sessao;
   render(<AppComponent />);
-  await irParaContaNoOnboarding(userEvent.setup());
   expect(await screen.findByText(/pertence a outra conta/)).toBeTruthy();
   expect(fake.rpc).not.toHaveBeenCalled();
 });
@@ -190,7 +187,6 @@ it('preserva a base após recarregar e exige escolha antes de gravar um conflito
   fake.remote = { ...estado(500), revisaoServidor };
   const user = userEvent.setup();
   render(<AppComponent />);
-  await irParaContaNoOnboarding(user);
   const escolher = await screen.findByRole('button', { name: 'Usar versão deste aparelho' });
   expect(fake.rpc).not.toHaveBeenCalledWith('capiba_save_state', expect.anything());
   await user.click(escolher);
@@ -242,4 +238,43 @@ it('não propaga exclusões a partir de um diário local corrompido', async () =
   await waitFor(() => expect(localStorage.getItem('capiba.state.v1')).toContain('banana_prata'));
   expect(localStorage.getItem('capiba.estado.corrompido.v1')).toBe('{ilegível');
   expect(fake.rpc).not.toHaveBeenCalledWith('capiba_save_state', expect.anything());
+});
+
+it('bloqueia o diário salvo ao recarregar e só reabre após autenticação', async () => {
+  const user = userEvent.setup();
+  fake.session = sessao;
+  const tela = render(<AppComponent />);
+  await configurarPerfil(user);
+  expect(screen.getByRole('navigation')).toBeTruthy();
+  const diario = localStorage.getItem('capiba.state.v1');
+  tela.unmount();
+  fake.session = null;
+  render(<AppComponent />);
+  expect(await screen.findByRole('heading', { name: 'Entrar no Capiba' })).toBeTruthy();
+  expect(screen.queryByRole('navigation')).toBeNull();
+  expect(screen.queryByText(/Continuar sem conta/)).toBeNull();
+  expect(localStorage.getItem('capiba.state.v1')).toBe(diario);
+  await user.type(screen.getByLabelText('Email'), 'teste@exemplo.com');
+  await user.type(screen.getByLabelText(/Senha/), 'senha123');
+  await user.click(screen.getByRole('button', { name: 'Entrar e sincronizar' }));
+  expect(await screen.findByRole('navigation')).toBeTruthy();
+});
+
+it('bloqueia a interface sem Supabase configurado', async () => {
+  vi.resetModules();
+  vi.stubEnv('VITE_SUPABASE_URL', '');
+  vi.stubEnv('VITE_SUPABASE_ANON_KEY', '');
+  const SemConfig = (await import('./App')).default;
+  render(<SemConfig />);
+  expect(screen.getByText('Login indisponível')).toBeTruthy();
+  expect(screen.queryByRole('button')).toBeNull();
+  expect(screen.queryByRole('navigation')).toBeNull();
+});
+
+it('bloqueia a sessão vencida mesmo sem sincronização', async () => {
+  fake.session = { ...sessao, expires_at: Math.floor(Date.now() / 1000) - 1 };
+  render(<AppComponent />);
+  await waitFor(() => expect(fake.signOut).toHaveBeenCalled());
+  expect(screen.getByRole('heading', { name: 'Entrar no Capiba' })).toBeTruthy();
+  expect(fake.rpc).not.toHaveBeenCalled();
 });

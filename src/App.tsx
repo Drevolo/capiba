@@ -4,8 +4,8 @@ import { FOODS_BY_ID } from './data/catalog';
 import { hojeISO } from './domain/dates';
 import { calcularMeta } from './domain/goals';
 import { resumirTreinos, treinosDoDia } from './domain/exercise';
-import { useCapiba } from './state/useCapiba';
-import { useAuth } from './state/useAuth';
+import { useCapiba, type CapibaActions } from './state/useCapiba';
+import { useAuth, type AuthActions } from './state/useAuth';
 import { Onboarding } from './components/Onboarding';
 import { TabHoje } from './components/TabHoje';
 import { TabRegistrar, type PedidoRegistro } from './components/TabRegistrar';
@@ -29,6 +29,21 @@ export default function App() {
   const actions = useCapiba();
   const { state } = actions;
   const auth = useAuth(state, actions.substituirEstado);
+  if (!auth.user || !auth.acessoLiberado) {
+    return (
+      <div className="app-shell">
+        <main className="main">
+          <TabConta key={auth.user?.id ?? 'login'} auth={auth} />
+        </main>
+      </div>
+    );
+  }
+
+  return <Diario key={auth.user.id} actions={actions} auth={auth} />;
+}
+
+function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }) {
+  const { state } = actions;
   const [aba, setAba] = useState<Aba>('hoje');
   const [dataSelecionada, setDataSelecionada] = useState(hojeISO());
   const [pedidoRegistro, setPedidoRegistro] = useState<PedidoRegistro>({
