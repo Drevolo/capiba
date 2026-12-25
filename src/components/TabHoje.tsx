@@ -55,12 +55,19 @@ export function TabHoje({
   const restante = meta ? meta.kcal - total.kcal : null;
   const excedeu = meta != null && restante! < 0;
 
+  const ROTULO_MACRO: Record<string, string> = {
+    proteina: 'Proteína',
+    carboidrato: 'Carboidrato',
+    gordura: 'Gordura',
+    fibra: 'Fibra',
+  };
+
   function barra(valor: number, alvo: number, cls: string) {
     const p = alvo > 0 ? Math.min(100, (valor / alvo) * 100) : 0;
     return (
       <div className="macro-row">
         <div className="macro-label">
-          <span>{cls.charAt(0).toUpperCase() + cls.slice(1)}</span>
+          <span>{ROTULO_MACRO[cls] ?? cls}</span>
           <span>
             {fmtG(valor)} <span className="muted">/ {fmtG(alvo)}</span>
           </span>
@@ -305,8 +312,8 @@ export function TabHoje({
         📷 Registrar refeição
       </button>
       <p className="muted small center" style={{ marginTop: 8 }}>
-        No MVP, o registro é pelo catálogo local. Identificação por foto virá quando você plugar sua
-        LLM (ponto de extensão já preparado).
+        Registro pelo catálogo local, com cálculo proporcional por 100 g / 100 ml. Seus dados ficam
+        somente neste dispositivo.
       </p>
     </div>
   );

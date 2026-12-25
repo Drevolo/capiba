@@ -1,21 +1,25 @@
-# Capiba 🦫
+# Capiba 🦫 v1.0
 
-MVP do **Capiba**: app de registro alimentar com catálogo determinístico por 100 g / 100 ml,
-metas adaptáveis (emagrecer, ganhar peso, manter ou acompanhamento leve) e gamificação sem culpa.
+App de registro alimentar e movimento com catálogo determinístico por 100 g / 100 ml, metas
+adaptáveis (emagrecer, ganhar peso, manter ou acompanhamento leve) e gamificação sem culpa.
 
 Roda **100% offline, sem conta e sem custo** como PWA instalável no celular pelo navegador.
+Publicado em https://drevolo.github.io/capiba/
 
 ## Como rodar
 
 ```bash
 npm install
 npm run dev        # abre o servidor local (use o IP da rede para testar no celular)
-npm test           # 31 testes unitários + integração da interface
+npm test           # 32 testes unitários + integração da interface
 npm run build      # typecheck + build de produção em dist/
 npm run preview    # serve o build de produção
 ```
 
-## O que está implementado no MVP
+O deploy no GitHub Pages é automático a cada push em `main` (`.github/workflows/pages.yml`),
+executando `npm ci`, `npm test`, `npm run build` e publicando `dist/`.
+
+## Funcionalidades
 
 - **Onboarding em 3 passos**: objetivo, dados corporais, cálculo transparente da meta + ajuste manual.
   Triagem de risco (menor de 18, gravidez, lactação, TCA, diabetes/renal) ativa o *Modo Leve* sem
@@ -31,7 +35,7 @@ npm run preview    # serve o build de produção
 - **Insights**: gráfico de peso com média móvel de 7 dias, consistência semanal sem streak punitivo,
   detecção de plateau e reavaliação periódica da meta.
 - **Capiba**: conquistas por consistência, troca de objetivo preservando histórico, piso calórico de
-  segurança, ajuste fino, exportação/importação de backup JSON e apagamento de dados.
+  segurança, ajuste fino, preferências, exportação/importação de backup JSON e apagamento de dados.
 - **Monitoramento de exercícios**: catálogo local de 20 atividades com METs por intensidade
   (Compendium of Physical Activities), cálculo `MET × peso × horas` (caminhada moderada 70 kg ×
   30 min = 123 kcal), duração/distância/ritmo, ajuste manual de kcal e resumo semanal. O treino
@@ -40,6 +44,15 @@ npm run preview    # serve o build de produção
   desligado por padrão em *Capiba → Movimento* para somar o gasto à meta do dia, sempre
   respeitando o piso calórico. Meta semanal de movimento editável (referência OMS: 150 min
   moderados / 75 intensos; desligada no Modo Leve).
+
+## Privacidade e backup
+
+Nenhum dado sai do dispositivo: não há conta, servidor nem telemetria. Tudo é gravado em
+`localStorage` (`capiba.state.v1`, formato versionado v2 com migração automática de v1).
+
+Ao limpar dados do navegador ou trocar de aparelho, use **Capiba → Seus dados → Exportar JSON**.
+Importações passam por validação estrita e substituem o estado atual (com confirmação prévia).
+O formato de exportação é estável e documentado em `src/types.ts` (`AppState`).
 
 ## Arquitetura
 
@@ -54,32 +67,18 @@ src/
 ├── domain/goals.ts            # Mifflin-St Jeor, TDEE, metas, pisos, plateau
 ├── domain/dates.ts            # datas locais e média móvel 7d
 ├── domain/companion.ts        # XP, nível, conquistas, humor
-├── storage/db.ts              # persistência localStorage versionada (v2) + backup
-├── vision/analyzer.ts         # interface FoodVisionAnalyzer (ponto de extensão da LLM)
+├── storage/db.ts              # persistência localStorage versionada (v2), validação + backup
+├── vision/analyzer.ts         # interface FoodVisionAnalyzer (extensão futura)
 ├── state/useCapiba.ts         # ações e estado da aplicação
 ├── components/                # Onboarding, abas, editor de porção e editor de treino
-└── *.test.ts / *.test.tsx     # 31 testes (Vitest + Testing Library)
+└── *.test.ts / *.test.tsx     # 32 testes (Vitest + Testing Library)
 ```
 
-## Próximo passo: sua LLM própria de fotos
-
-`src/vision/analyzer.ts` define `FoodVisionAnalyzer`:
-
-```ts
-export interface FoodVisionAnalyzer {
-  readonly nome: string;
-  readonly disponivel: boolean;
-  analyze(imagem: Uint8Array): Promise<FoodCandidate[]>;
-}
-```
-
-Para plugar o modelo (local via Ollama/Qwen2.5-VL ou sua LLM treinada), implemente essa interface
-e troque o retorno de `criarAnalisador()`. O resultado **nunca grava direto** no diário: vira
-candidatos na mesma tela de revisão do catálogo, sempre editável. As correções do usuário são
-guardadas em `state.corrections` (com opt-in) como dataset rotulado para treino futuro.
+`src/vision/analyzer.ts` mantém a fronteira `FoodVisionAnalyzer` isolada do resto do app: uma
+implementação futura devolve candidatos para revisão no catálogo, sem gravar direto no diário.
 
 ## Aviso
 
-Valores nutricionais são de referência e servem para consciência alimentar; não substituem
-nutricionista ou médico. O app não prescreve dietas clínicas nem metas restritivas para menores,
-grávidas, lactantes ou pessoas com histórico de transtorno alimentar.
+Valores nutricionais e gastos calóricos são estimativas de referência e servem para consciência
+alimentar; não substituem nutricionista ou médico. O app não prescreve dietas clínicas nem metas
+restritivas para menores, grávidas, lactantes ou pessoas com histórico de transtorno alimentar.

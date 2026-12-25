@@ -175,7 +175,7 @@ export interface FoodCandidate {
   confianca: number;
 }
 
-/** Fronteira plugável: o MVP usa apenas o catálogo; uma LLM futura implementa esta interface. */
+/** Fronteira plugável: a v1 usa apenas o catálogo; uma LLM futura implementa esta interface. */
 export interface FoodVisionAnalyzer {
   readonly nome: string;
   readonly disponivel: boolean;

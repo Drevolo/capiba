@@ -12,7 +12,7 @@ function nav(): HTMLElement {
   return screen.getByRole('navigation', { name: 'Navegação principal' });
 }
 
-describe('fluxo principal do MVP', () => {
+describe('fluxo principal do Capiba', () => {
   it('faz onboarding, registra 199 g de arroz e exibe 255 kcal no Hoje', async () => {
     const user = userEvent.setup();
     render(<App />);

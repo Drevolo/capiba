@@ -400,3 +400,27 @@ input[type='number'] { font-variant-numeric: tabular-nums; }
   background: var(--primary);
   min-height: 2px;
 }
+
+/* Acessibilidade: foco visível, alvos de toque confortáveis e menos movimento. */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.bottom-nav button,
+.icon-btn,
+.chip,
+.btn-sm,
+.food-row {
+  min-height: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

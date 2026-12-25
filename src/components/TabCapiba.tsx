@@ -64,6 +64,13 @@ export function TabCapiba({ state, actions, meta }: Props) {
 
   async function importarArquivo(file: File | undefined) {
     if (!file) return;
+    const temDados = state.meals.length > 0 || state.workouts.length > 0 || state.measurements.length > 1;
+    const ok = temDados
+      ? window.confirm(
+          'Importar substitui todos os dados atuais deste dispositivo. Exporte um backup antes se quiser guardar o estado atual. Continuar?',
+        )
+      : true;
+    if (!ok) return;
     try {
       actions.importar(await file.text());
       setAviso('Backup importado com sucesso.');
@@ -284,7 +291,13 @@ export function TabCapiba({ state, actions, meta }: Props) {
           <button
             className="btn btn-sm btn-danger"
             onClick={() => {
-              if (window.confirm('Apagar todos os dados e refazer o onboarding?')) actions.resetar();
+              if (
+                window.confirm(
+                  'Apagar todos os dados e refazer o onboarding? Exporte um backup antes — esta ação não pode ser desfeita.',
+                )
+              ) {
+                actions.resetar();
+              }
             }}
             type="button"
           >
@@ -296,10 +309,10 @@ export function TabCapiba({ state, actions, meta }: Props) {
       <div className="card" style={{ marginTop: 12 }}>
         <h3>Sobre o Capiba</h3>
         <p className="muted small" style={{ marginTop: 6, lineHeight: 1.5 }}>
-          MVP com catálogo local de 50 alimentos e cálculo proporcional exato por 100 g / 100 ml.
-          Valores nutricionais são de referência (TACO/USDA/IBGE) e servem para consciência
-          alimentar — não substituem orientação de nutricionista ou médico. A identificação de fotos
-          por LLM própria é o próximo passo planejado.
+          Capiba v1: catálogo local de 50 alimentos e 20 atividades, com cálculo proporcional
+          exato por 100 g / 100 ml e gasto estimado por MET. Valores nutricionais são de referência
+          (TACO/USDA/IBGE) e servem para consciência alimentar — não substituem orientação de
+          nutricionista ou médico.
         </p>
       </div>
     </div>

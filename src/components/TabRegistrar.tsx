@@ -95,12 +95,6 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
         </div>
       </div>
 
-      <div className="notice info">
-        <strong>Foto por IA: em breve.</strong> O MVP usa o catálogo por 100 g com cálculo
-        proporcional exato. A interface para plugar sua própria LLM de visão já está pronta — e suas
-        correções de quantidade alimentarão o dataset de treino.
-      </div>
-
       {aviso && (
         <div className="card" style={{ marginTop: 12, background: 'var(--primary-soft)', borderColor: 'transparent' }}>
           <div className="row-between">

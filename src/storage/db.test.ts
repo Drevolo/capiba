@@ -81,4 +81,52 @@ describe('migração e persistência', () => {
     expect(importado.workouts[0].kcal).toBe(123);
     expect(importado.version).toBe(2);
   });
+
+  it('rejeita arquivos inválidos sem corromper o estado salvo', () => {
+    const atual = carregarEstado();
+    atual.favoritos = ['banana_prata'];
+    atual.profile = {
+      nome: 'Gabi',
+      idade: 30,
+      sexo: 'f',
+      altura_cm: 165,
+      peso_atual_kg: 70,
+      peso_desejado_kg: 62,
+      atividade: 'leve',
+      objetivo: 'lose',
+      riscoFlags: [],
+      metaOverride: null,
+      revisaoEm: '2026-12-31',
+      onboarded: true,
+      metaAguaMl: 2000,
+      mostrarContador: true,
+      mostrarAgua: true,
+      metaMinutosSemana: 150,
+      somarTreinoNaMeta: false,
+    };
+    salvarEstado(atual);
+
+    expect(() => importarEstado('{ nao é json')).toThrow(/JSON válido/);
+    expect(() => importarEstado('[]')).toThrow(/objeto JSON/);
+    expect(() => importarEstado('{"version": 99}')).toThrow(/versão mais recente/);
+    expect(() => importarEstado('{"version": 2, "meals": "não é lista"}')).toThrow(/meals/);
+    expect(() =>
+      importarEstado(
+        JSON.stringify({
+          version: 2,
+          profile: { ...atual.profile, idade: 500 },
+        }),
+      ),
+    ).toThrow(/perfil.idade/);
+    expect(() =>
+      importarEstado(
+        JSON.stringify({
+          version: 2,
+          workouts: [{ id: 'w', date: '2026-12-25', nome: 'X', intensidade: 'moderada', duracaoMin: -5, kcal: 10 }],
+        }),
+      ),
+    ).toThrow(/duracaoMin/);
+
+    expect(carregarEstado().favoritos).toEqual(['banana_prata']);
+  });
 });

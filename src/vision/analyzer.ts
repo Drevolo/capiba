@@ -1,7 +1,7 @@
 import type { FoodCandidate, FoodVisionAnalyzer } from '../types';
 
 /**
- * Adaptador padrão do MVP: sem IA, custo zero, 100% offline.
+ * Adaptador padrão: catálogo local, sem IA, custo zero, 100% offline.
  *
  * Para conectar sua LLM própria de identificação de fotos no futuro, basta
  * implementar `FoodVisionAnalyzer` e trocar o retorno de `criarAnalisador`:
@@ -21,7 +21,7 @@ export class CatalogOnlyAnalyzer implements FoodVisionAnalyzer {
 
   async analyze(_imagem: Uint8Array): Promise<FoodCandidate[]> {
     throw new Error(
-      'Identificação por foto ainda não está ativa neste MVP. Use o catálogo local.',
+      'Identificação por foto não está ativa. Use o catálogo local.',
     );
   }
 }
