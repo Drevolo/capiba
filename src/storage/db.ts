@@ -1,3 +1,4 @@
+import { DURACOES, HABITOS, HORA, LIMITE_JANELAS } from '../domain/jejum';
 import type { AppState, CompanionState } from '../types';
 
 const CHAVE = 'capiba.state.v1';
@@ -68,8 +69,33 @@ function validarNutrientes(v: unknown): void {
   }
 }
 
+function validarRotina(v: Record<string, unknown>) {
+  if (v.jejuns !== undefined) {
+    const lista = array(v.jejuns, 'perfil.jejuns');
+    if (lista.length > LIMITE_JANELAS) falhar('Histórico de jejum muito longo.');
+    let anterior = Infinity;
+    for (const j of lista) {
+      if (!ehObjeto(j) || !DURACOES.some(h => j.horas === h)) falhar('Duração de jejum inválida.');
+      const inicio = numero(j.inicio, 0, 8640000000000000 - 16 * HORA, 'jejum.inicio');
+      const previsto = inicio + Number(j.horas) * HORA;
+      const fim = j.encerradoEm === undefined ? previsto : numero(j.encerradoEm, inicio, previsto, 'jejum.encerradoEm');
+      if (fim > anterior) falhar('Janelas de jejum sobrepostas.');
+      anterior = inicio;
+    }
+  }
+  if (v.habitos !== undefined) {
+    if (!ehObjeto(v.habitos)) falhar('Hábitos inválidos.');
+    data(v.habitos.dia, 'habitos.dia');
+    const feitos = array(v.habitos.feitos, 'habitos.feitos');
+    if (new Set(feitos).size !== feitos.length || feitos.some(h => typeof h !== 'string' || !Object.keys(HABITOS).includes(h))) {
+      falhar('Lista de hábitos inválida.');
+    }
+  }
+}
+
 function validarPerfil(v: unknown): void {
   if (!ehObjeto(v)) falhar('perfil inválido.');
+  validarRotina(v);
   texto(v.nome, 'perfil.nome', 100);
   if (!Number.isInteger(numero(v.idade, 10, 100, 'perfil.idade'))) falhar('perfil.idade deve ser inteira.');
   if (typeof v.sexo !== 'string' || !SEXOS.has(v.sexo)) falhar('perfil.sexo inválido.');

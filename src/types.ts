@@ -86,7 +86,15 @@ export interface MetaCalculada {
   limiteSeguroAplicado: boolean;
 }
 
+export interface JanelaJejum {
+  inicio: number;
+  horas: 12 | 14 | 16;
+  encerradoEm?: number;
+}
+
 export interface UserProfile {
+  jejuns?: JanelaJejum[];
+  habitos?: { dia: string; feitos: string[] };
   nome: string;
   idade: number;
   sexo: Sexo;

@@ -8,6 +8,8 @@ import { avaliarRevisao } from '../domain/goals';
 import { estadoCompanheiro } from '../domain/companion';
 import { resumirTreinos, treinosDoDia } from '../domain/exercise';
 
+import { Rotina } from './Rotina';
+
 const TIPOS: { id: TipoRefeicao; label: string; icone: LucideIcon }[] = [
   { id: 'cafe', label: 'Café da manhã', icone: Coffee },
   { id: 'almoco', label: 'Almoço', icone: Sun },
@@ -179,6 +181,9 @@ export function TabHoje({
       <button className="btn btn-block add-meal" onClick={() => onAbrirRegistrar()} type="button">
         <Plus size={21} /> Registrar refeição
       </button>
+      {state.profile && data === hoje && (
+        <Rotina perfil={state.profile} salvar={actions.atualizarPerfil} />
+      )}
       {mostrarAgua && (
         <div className="card row-between water">
           <div>

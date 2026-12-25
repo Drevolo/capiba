@@ -19,6 +19,7 @@ const campos: Record<string, string> = {
   intensidade: 'Intensidade', observacoes: 'Observações', metaMinutosSemana: 'Minutos por semana',
   mostrarContador: 'Mostrar contador', mostrarAgua: 'Mostrar água', riscoFlags: 'Triagem',
   metaOverride: 'Metas personalizadas', somarTreinoNaMeta: 'Incluir treino na meta',
+  jejuns: 'Jejum', habitos: 'Hábitos', inicio: 'Início', horas: 'Horas', encerradoEm: 'Fim',
   revisaoEm: 'Data de revisão', dados: 'Dados pessoais', proteina_g: 'Proteína (g)',
   atividade: 'Atividade', sexo: 'Sexo', kcal: 'Calorias', nutrients: 'Nutrientes',
 };

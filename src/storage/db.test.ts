@@ -108,7 +108,17 @@ describe('migração e persistência', () => {
       metaMinutosSemana: 150,
       somarTreinoNaMeta: false,
     };
+    atual.profile.jejuns = [{ inicio: Date.now(), horas: 12 }];
+    atual.profile.habitos = { dia: '2026-12-25', feitos: ['sono'] };
     salvarEstado(atual);
+    expect(importarEstado(exportarEstado(atual)).profile).toEqual(atual.profile);
+    for (const patch of [
+      { jejuns: [{ inicio: 1000, horas: 22 }] },
+      { jejuns: [{ inicio: 1000, horas: 12, encerradoEm: 999 }] },
+      { habitos: { dia: '2026-12-25', feitos: ['inexistente'] } },
+    ]) {
+      expect(() => importarEstado(JSON.stringify({ ...atual, profile: { ...atual.profile, ...patch } }))).toThrow();
+    }
 
     expect(() => importarEstado('{ nao é json')).toThrow(/JSON válido/);
     expect(() => importarEstado('[]')).toThrow(/objeto JSON/);
