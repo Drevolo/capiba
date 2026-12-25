@@ -13,9 +13,21 @@ const STATUS: Record<StatusSync, { texto: string; estilo: string }> = {
 interface Props {
   auth: AuthActions;
   onVoltar?: () => void;
+  /** No onboarding, permite seguir como convidado sem criar conta. */
+  onPular?: () => void;
+  rotuloPular?: string;
+  etiqueta?: string;
+  titulo?: string;
 }
 
-export function TabConta({ auth, onVoltar }: Props) {
+export function TabConta({
+  auth,
+  onVoltar,
+  onPular,
+  rotuloPular = 'Continuar sem conta (offline)',
+  etiqueta = 'SEU ESPAÇO',
+  titulo,
+}: Props) {
   const [modo, setModo] = useState<'entrar' | 'criar'>('entrar');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -53,8 +65,8 @@ export function TabConta({ auth, onVoltar }: Props) {
     <div>
       <div className="header">
         <div>
-          <p className="muted small">SEU ESPAÇO</p>
-          <h1>{auth.user ? 'Sua conta' : 'Entrar no Capiba'}</h1>
+          <p className="muted small">{etiqueta}</p>
+          <h1>{titulo ?? (auth.user ? 'Sua conta' : 'Entrar no Capiba')}</h1>
         </div>
         <span style={{ fontSize: 32 }} aria-hidden="true">🔐</span>
       </div>
@@ -177,6 +189,17 @@ export function TabConta({ auth, onVoltar }: Props) {
             sem email, senha ou conexão. Seus dados locais são mesclados com a conta ao entrar.
           </p>
         </div>
+      )}
+
+      {onPular && (
+        <button
+          className="btn btn-secondary btn-block"
+          type="button"
+          onClick={onPular}
+          style={{ marginTop: 12 }}
+        >
+          {rotuloPular}
+        </button>
       )}
     </div>
   );

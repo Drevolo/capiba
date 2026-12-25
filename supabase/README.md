@@ -21,9 +21,9 @@ VITE_SUPABASE_ANON_KEY=sua-anon-public-key
 
 6. No GitHub, adicione as mesmas duas variáveis em **Settings → Secrets and variables → Actions →
    Variables** (`VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`) para que o build publicado no GitHub
-   Pages também habilite a aba de login. A anon key é pública por design; a proteção é o RLS. Sem
-   elas, o app continua funcionando como convidado e a aba de login informa que a sincronização não
-   está configurada.
+   Pages também habilite a configuração de conta. A anon key é pública por design; a proteção é o
+   RLS. Sem elas, o app continua funcionando como convidado e a tela de conta informa que a
+   sincronização não está configurada.
 
 ## Como a sincronização funciona
 

@@ -12,14 +12,19 @@ function nav(): HTMLElement {
   return screen.getByRole('navigation', { name: 'Navegação principal' });
 }
 
+async function concluirOnboarding(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Continuar' }));
+  await user.click(screen.getByRole('button', { name: 'Continuar' }));
+  await user.click(screen.getByRole('button', { name: 'Continuar' }));
+  await user.click(screen.getByRole('button', { name: 'Continuar sem conta (offline)' }));
+}
+
 describe('fluxo principal do Capiba', () => {
   it('faz onboarding, registra 199 g de arroz e exibe 255 kcal no Hoje', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.click(screen.getByRole('button', { name: 'Começar no Capiba' }));
+    await concluirOnboarding(user);
 
     expect(screen.getByText('Refeições')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /Registrar refeição/ }));
@@ -47,9 +52,7 @@ describe('fluxo principal do Capiba', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.click(screen.getByRole('button', { name: 'Começar no Capiba' }));
+    await concluirOnboarding(user);
 
     await user.click(screen.getByRole('button', { name: /Registrar refeição/ }));
     await user.type(screen.getByLabelText('Buscar alimento'), 'Banana');
@@ -69,9 +72,7 @@ describe('fluxo principal do Capiba', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.click(screen.getByRole('button', { name: 'Começar no Capiba' }));
+    await concluirOnboarding(user);
 
     await user.click(within(nav()).getByRole('button', { name: 'Treino' }));
     await user.click(screen.getByRole('button', { name: /Registrar atividade/ }));
@@ -94,18 +95,24 @@ describe('fluxo principal do Capiba', () => {
     expect(screen.getByText('de 1724 kcal')).toBeTruthy();
   });
 
-  it('oferece aba de login opcional sem exigir conta para usar como convidado', async () => {
+  it('configura a conta no onboarding e permite acessá-la depois pela aba Capiba', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.click(screen.getByRole('button', { name: 'Começar no Capiba' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
 
-    expect(within(nav()).getAllByRole('button')).toHaveLength(6);
-    await user.click(within(nav()).getByRole('button', { name: 'Entrar' }));
-    expect(screen.getByText('Entrar no Capiba')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Sua conta (opcional)' })).toBeTruthy();
     expect(screen.getByText('Conta não configurada neste build')).toBeTruthy();
-    expect(screen.getByText(/exportar um backup JSON na aba Capiba/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Continuar sem conta (offline)' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Continuar sem conta (offline)' }));
+    expect(within(nav()).getAllByRole('button')).toHaveLength(5);
+    await user.click(screen.getByRole('button', { name: 'Capiba' }));
+    expect(screen.getByRole('button', { name: 'Entrar ou criar conta' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Entrar ou criar conta' }));
+    expect(screen.getByRole('heading', { name: 'Entrar no Capiba' })).toBeTruthy();
+    expect(screen.getByText('Conta não configurada neste build')).toBeTruthy();
   });
 });

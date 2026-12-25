@@ -23,7 +23,8 @@ executando `npm ci`, `npm test`, `npm run build` e publicando `dist/`.
 
 ## Funcionalidades
 
-- **Onboarding em 3 passos**: objetivo, dados corporais, cálculo transparente da meta + ajuste manual.
+- **Onboarding em 4 passos**: objetivo, dados corporais, cálculo transparente da meta + ajuste manual,
+  e configuração opcional da conta (email + senha para sincronizar).
   Triagem de risco (menor de 18, gravidez, lactação, TCA, diabetes/renal) ativa o *Modo Leve* sem
   meta calórica restritiva.
 - **Catálogo local de 50 alimentos** (`src/data/foods.json`): valores por 100 g/100 ml com fonte
@@ -63,7 +64,8 @@ Para permitir várias pessoas com dados isolados:
    GitHub, defina as mesmas duas variáveis em *Settings → Secrets and variables → Actions →
    Variables* para o build do Pages. Detalhes em `supabase/README.md`.
 
-A aba **Entrar** (na navegação inferior, e acessível também no onboarding) faz login/cadastro.
+O login/cadastro faz parte da **configuração da conta** (último passo do onboarding, depois da meta)
+e fica acessível depois em **Capiba → Conta e sincronização**, sem ocupar uma aba na navegação.
 Ao entrar, os dados locais são **mesclados** com os da conta (união por id/data; em conflito, o
 local prevalece), sem perder registros. Depois, cada mudança sincroniza automaticamente; offline, o
 app segue funcionando e envia as alterações quando a conexão voltar. Sair mantém os dados locais.

@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import type { Atividade, Objetivo, Sexo, UserProfile } from '../types';
+import type { AuthActions } from '../state/useAuth';
 import { addDays, hojeISO } from '../domain/dates';
 import { LABEL_OBJETIVO, calcularMeta, flagsDeRisco } from '../domain/goals';
+import { TabConta } from './TabConta';
 
 const CONDICOES = [
   { id: 'gravidez', label: 'Gravidez ou gestante' },
@@ -20,10 +22,10 @@ const ATIVIDADES: { id: Atividade; label: string; desc: string }[] = [
 
 interface Props {
   onConcluir: (profile: UserProfile) => void;
-  onEntrar?: () => void;
+  auth: AuthActions;
 }
 
-export function Onboarding({ onConcluir, onEntrar }: Props) {
+export function Onboarding({ onConcluir, auth }: Props) {
   const [passo, setPasso] = useState(0);
   const [objetivo, setObjetivo] = useState<Objetivo>('lose');
   const [condicoes, setCondicoes] = useState<string[]>([]);
@@ -66,6 +68,21 @@ export function Onboarding({ onConcluir, onEntrar }: Props) {
 
   const meta = calcularMeta(perfilPreview);
 
+  const perfilFinal: UserProfile = useMemo(() => {
+    const kcal = Number(overrideKcal.replace(',', '.'));
+    const proteina = Number(overrideProteina.replace(',', '.'));
+    const metaOverride =
+      meta && (overrideKcal.trim() || overrideProteina.trim())
+        ? {
+            ...(overrideKcal.trim() && Number.isFinite(kcal) && kcal > 0 ? { kcal } : {}),
+            ...(overrideProteina.trim() && Number.isFinite(proteina) && proteina > 0
+              ? { proteina_g: proteina }
+              : {}),
+          }
+        : null;
+    return { ...perfilPreview, metaOverride, onboarded: true };
+  }, [perfilPreview, meta, overrideKcal, overrideProteina]);
+
   function alternarCondicao(id: string) {
     setCondicoes((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   }
@@ -80,35 +97,23 @@ export function Onboarding({ onConcluir, onEntrar }: Props) {
       if (!Number.isFinite(a) || a < 100 || a > 250) return setErro('Informe uma altura entre 100 e 250 cm.');
       if (!Number.isFinite(p) || p < 25 || p > 300) return setErro('Informe um peso entre 25 e 300 kg.');
     }
-    if (passo < 2) setPasso(passo + 1);
-    else {
-      const kcal = Number(overrideKcal.replace(',', '.'));
-      const proteina = Number(overrideProteina.replace(',', '.'));
-      const metaOverride =
-        meta && (overrideKcal.trim() || overrideProteina.trim())
-          ? {
-              ...(overrideKcal.trim() && Number.isFinite(kcal) && kcal > 0 ? { kcal } : {}),
-              ...(overrideProteina.trim() && Number.isFinite(proteina) && proteina > 0
-                ? { proteina_g: proteina }
-                : {}),
-            }
-          : null;
-      onConcluir({ ...perfilPreview, metaOverride, onboarded: true });
-    }
+    if (passo < 3) setPasso(passo + 1);
   }
 
   return (
     <div className="main">
-      <div className="header">
-        <div>
-          <p className="muted small">CAPIBA · CONFIGURAÇÃO</p>
-          <h1>{passo === 0 ? 'Qual é o seu objetivo?' : passo === 1 ? 'Sobre você' : 'Sua meta'}</h1>
+      {passo < 3 && (
+        <div className="header">
+          <div>
+            <p className="muted small">CAPIBA · CONFIGURAÇÃO</p>
+            <h1>{passo === 0 ? 'Qual é o seu objetivo?' : passo === 1 ? 'Sobre você' : 'Sua meta'}</h1>
+          </div>
+          <span style={{ fontSize: 32 }}>🦫</span>
         </div>
-        <span style={{ fontSize: 32 }}>🦫</span>
-      </div>
+      )}
 
       <div className="step-dots">
-        {[0, 1, 2].map((i) => (
+        {[0, 1, 2, 3].map((i) => (
           <span key={i} className={i <= passo ? 'on' : ''} />
         ))}
       </div>
@@ -304,23 +309,26 @@ export function Onboarding({ onConcluir, onEntrar }: Props) {
 
       {erro && <p className="notice" style={{ marginTop: 12 }}>{erro}</p>}
 
-      <div className="row" style={{ marginTop: 20 }}>
-        {passo > 0 && (
-          <button className="btn btn-secondary" onClick={() => setPasso(passo - 1)} type="button">
-            Voltar
-          </button>
-        )}
-        <button className="btn grow" onClick={avancar} type="button">
-          {passo === 2 ? 'Começar no Capiba' : 'Continuar'}
-        </button>
-      </div>
-
-      {onEntrar && (
-        <div className="center" style={{ marginTop: 16 }}>
-          <button className="btn btn-ghost btn-sm" type="button" onClick={onEntrar}>
-            Já tem uma conta? Entrar e recuperar meus dados
+      {passo < 3 ? (
+        <div className="row" style={{ marginTop: 20 }}>
+          {passo > 0 && (
+            <button className="btn btn-secondary" onClick={() => setPasso(passo - 1)} type="button">
+              Voltar
+            </button>
+          )}
+          <button className="btn grow" onClick={avancar} type="button">
+            Continuar
           </button>
         </div>
+      ) : (
+        <TabConta
+          auth={auth}
+          etiqueta="CAPIBA · CONFIGURAÇÃO"
+          titulo="Sua conta (opcional)"
+          onVoltar={() => setPasso(2)}
+          onPular={() => onConcluir(perfilFinal)}
+          rotuloPular={auth.user ? 'Começar no Capiba' : 'Continuar sem conta (offline)'}
+        />
       )}
     </div>
   );

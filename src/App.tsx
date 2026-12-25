@@ -6,7 +6,6 @@ import { calcularMeta } from './domain/goals';
 import { resumirTreinos, treinosDoDia } from './domain/exercise';
 import { useCapiba } from './state/useCapiba';
 import { useAuth } from './state/useAuth';
-import { sincronizacaoConfigurada } from './services/supabase';
 import { Onboarding } from './components/Onboarding';
 import { TabHoje } from './components/TabHoje';
 import { TabRegistrar, type PedidoRegistro } from './components/TabRegistrar';
@@ -18,13 +17,12 @@ import { ItemEditor } from './components/ItemEditor';
 
 type Aba = 'hoje' | 'registrar' | 'treino' | 'insights' | 'capiba' | 'conta';
 
-const ABAS: { id: Aba; label: string; icon: string }[] = [
+const ABAS: { id: Exclude<Aba, 'conta'>; label: string; icon: string }[] = [
   { id: 'hoje', label: 'Hoje', icon: '🏠' },
   { id: 'registrar', label: 'Registrar', icon: '➕' },
   { id: 'treino', label: 'Treino', icon: '🚶' },
   { id: 'insights', label: 'Insights', icon: '📈' },
   { id: 'capiba', label: 'Capiba', icon: '🦫' },
-  { id: 'conta', label: 'Entrar', icon: '🔐' },
 ];
 
 export default function App() {
@@ -32,7 +30,6 @@ export default function App() {
   const { state } = actions;
   const auth = useAuth(state, actions.substituirEstado);
   const [aba, setAba] = useState<Aba>('hoje');
-  const [mostrarLoginNoOnboarding, setMostrarLoginNoOnboarding] = useState(false);
   const [dataSelecionada, setDataSelecionada] = useState(hojeISO());
   const [pedidoRegistro, setPedidoRegistro] = useState<PedidoRegistro>({
     seq: 0,
@@ -44,22 +41,7 @@ export default function App() {
   if (!state.profile?.onboarded) {
     return (
       <div className="app-shell">
-        {mostrarLoginNoOnboarding ? (
-          <div className="main">
-            <TabConta
-              auth={auth}
-              onVoltar={() => {
-                setMostrarLoginNoOnboarding(false);
-                if (auth.user) setAba('hoje');
-              }}
-            />
-          </div>
-        ) : (
-          <Onboarding
-            onConcluir={actions.salvarPerfil}
-            onEntrar={sincronizacaoConfigurada ? () => setMostrarLoginNoOnboarding(true) : undefined}
-          />
-        )}
+        <Onboarding onConcluir={actions.salvarPerfil} auth={auth} />
       </div>
     );
   }
@@ -129,9 +111,17 @@ export default function App() {
 
         {aba === 'insights' && <TabInsights state={state} actions={actions} meta={metaBase} />}
 
-        {aba === 'capiba' && <TabCapiba state={state} actions={actions} meta={metaBase} />}
+        {aba === 'capiba' && (
+          <TabCapiba
+            state={state}
+            actions={actions}
+            meta={metaBase}
+            auth={auth}
+            onAbrirConta={() => setAba('conta')}
+          />
+        )}
 
-        {aba === 'conta' && <TabConta auth={auth} />}
+        {aba === 'conta' && <TabConta auth={auth} onVoltar={() => setAba('capiba')} />}
       </main>
 
       <nav className="bottom-nav" aria-label="Navegação principal">
@@ -144,7 +134,7 @@ export default function App() {
             aria-current={aba === a.id ? 'page' : undefined}
           >
             <span className="icon" aria-hidden="true">{a.icon}</span>
-            <span>{a.id === 'conta' ? (auth.user ? 'Conta' : 'Entrar') : a.label}</span>
+            <span>{a.label}</span>
           </button>
         ))}
       </nav>

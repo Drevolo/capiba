@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { AppState, MetaCalculada, Objetivo } from '../types';
 import type { CapibaActions } from '../state/useCapiba';
+import type { AuthActions } from '../state/useAuth';
 import { LABEL_OBJETIVO, PISOS_CALORICOS } from '../domain/goals';
 import { estadoCompanheiro } from '../domain/companion';
 import { ZERO_NUTRIENTS } from '../domain/nutrition';
@@ -9,6 +10,8 @@ interface Props {
   state: AppState;
   actions: CapibaActions;
   meta: MetaCalculada | null;
+  auth: AuthActions;
+  onAbrirConta: () => void;
 }
 
 const OBJETIVOS: { id: Objetivo; desc: string }[] = [
@@ -18,7 +21,7 @@ const OBJETIVOS: { id: Objetivo; desc: string }[] = [
   { id: 'light', desc: 'Sem meta calórica restritiva' },
 ];
 
-export function TabCapiba({ state, actions, meta }: Props) {
+export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
   const profile = state.profile!;
   const companheiro = estadoCompanheiro(state, ZERO_NUTRIENTS, null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -262,9 +265,21 @@ export function TabCapiba({ state, actions, meta }: Props) {
       </div>
 
       <div className="card stack" style={{ marginTop: 12 }}>
+        <h2>🔐 Conta e sincronização</h2>
+        <p className="muted small">
+          {auth.user
+            ? `Conectado como ${auth.user.email}. Seus dados são sincronizados com sua conta.`
+            : 'A conta é opcional: crie ou entre para sincronizar seus dados entre dispositivos. Sem conta, tudo fica somente neste dispositivo.'}
+        </p>
+        <button className="btn btn-sm btn-secondary" onClick={onAbrirConta} type="button">
+          {auth.user ? 'Gerenciar conta' : 'Entrar ou criar conta'}
+        </button>
+      </div>
+
+      <div className="card stack" style={{ marginTop: 12 }}>
         <h2>💾 Seus dados</h2>
         <p className="muted small">
-          Tudo fica somente neste dispositivo, sem conta e sem envio para servidores. Faça backup
+          Sem conta, tudo fica somente neste dispositivo, sem envio para servidores. Faça backup
           antes de limpar o navegador.
         </p>
         <div className="row wrap">
