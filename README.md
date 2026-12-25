@@ -13,7 +13,7 @@ Publicado em https://drevolo.github.io/capiba/
 ```bash
 npm install
 npm run dev        # abre o servidor local (use o IP da rede para testar no celular)
-npm test           # 37 testes unitários + integração da interface
+npm test           # 39 testes unitários + integração da interface
 npm run build      # typecheck + build de produção em dist/
 npm run preview    # serve o build de produção
 ```
@@ -69,6 +69,10 @@ e fica acessível depois em **Capiba → Conta e sincronização**, sem ocupar u
 Ao entrar, os dados locais são **mesclados** com os da conta (união por id/data; em conflito, o
 local prevalece), sem perder registros. Depois, cada mudança sincroniza automaticamente; offline, o
 app segue funcionando e envia as alterações quando a conexão voltar. Sair mantém os dados locais.
+**Segurança da sessão:** o login fica apenas na memória da aba (`persistSession: false`,
+`autoRefreshToken: false`); nenhum token é gravado em `localStorage` ou `sessionStorage`, e tokens
+deixados por versões anteriores são apagados ao abrir o app. A cada abertura/recarregamento é
+necessário entrar novamente; se a sessão expirar, o app pede login de novo antes de sincronizar.
 A chave `anon` é pública por design — o isolamento entre pessoas é garantido pelo RLS
 (`user_id = auth.uid()`), não por segredo de chave. Nenhuma telemetria é enviada.
 
@@ -97,7 +101,7 @@ src/
 ├── state/useCapiba.ts         # ações e estado da aplicação
 ├── state/useAuth.ts           # sessão, sync automático e modo offline
 ├── components/                # Onboarding, abas (inclui login), editor de porção e de treino
-└── *.test.ts / *.test.tsx     # 37 testes (Vitest + Testing Library)
+└── *.test.ts / *.test.tsx     # 39 testes (Vitest + Testing Library)
 
 supabase/
 ├── schema.sql                 # tabelas, índices, RLS e funções de sincronização

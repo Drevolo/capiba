@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1
+
+### Segurança
+- Sessão de login mantida somente na memória (`persistSession: false`, `autoRefreshToken: false`):
+  nenhum token é salvo em `localStorage` ou `sessionStorage`, e tokens persistidos por versões
+  anteriores são removidos na inicialização. A cada abertura/recarregamento do app, o login é
+  pedido novamente; sessões expiradas forçam novo login antes de sincronizar.
+
 ## 1.1.0
 
 Suporte opcional a múltiplas pessoas, mantendo o modo convidado 100% offline.

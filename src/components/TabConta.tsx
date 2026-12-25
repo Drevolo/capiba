@@ -126,6 +126,11 @@ export function TabConta({
               funcionando e envia as mudanças quando a conexão voltar. Sair não apaga os dados locais.
               No banco, cada pessoa acessa somente os próprios registros.
             </p>
+            <p className="muted small" style={{ lineHeight: 1.55 }}>
+              <strong>Segurança:</strong> seu login fica apenas na memória, sem token salvo no
+              computador ou celular. Ao fechar ou recarregar o app, a sessão é encerrada e você
+              precisará entrar novamente.
+            </p>
           </div>
         </div>
       ) : (

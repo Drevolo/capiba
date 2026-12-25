@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import type { AppState } from '../types';
-import { mensagemErroAuth, supabase } from '../services/supabase';
+import { ehSessaoExpirada, mensagemErroAuth, supabase } from '../services/supabase';
 import { carregarEstadoRemoto, mesclarEstados, salvarEstadoRemoto } from '../services/sync';
 
 export type StatusSync = 'desligada' | 'sincronizado' | 'sincronizando' | 'pendente' | 'erro';
@@ -24,6 +24,13 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
   const aplicandoRemotoRef = useRef(false);
   const contaAtivaRef = useRef<string | null>(null);
 
+  const encerrarSessaoExpirada = useCallback((erro: unknown): boolean => {
+    if (!ehSessaoExpirada(erro)) return false;
+    void supabase?.auth.signOut();
+    setUser(null);
+    return true;
+  }, []);
+
   const sincronizarAgora = useCallback(async (estado?: AppState) => {
     if (!supabase || !contaAtivaRef.current) return;
     const alvo = estado ?? stateRef.current;
@@ -39,12 +46,13 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
       setErroSync('');
       setStatus('sincronizado');
     } catch (e) {
+      if (encerrarSessaoExpirada(e)) return;
       setErroSync(mensagemErroAuth(e));
       setStatus(navigator.onLine ? 'erro' : 'pendente');
     } finally {
       setSincronizando(false);
     }
-  }, []);
+  }, [encerrarSessaoExpirada]);
 
   /** Baixa o estado da conta, mescla com o local e grava o resultado. */
   const carregarEMesclar = useCallback(
@@ -65,6 +73,7 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
         setStatus('sincronizado');
       } catch (e) {
         if (!aindaAtivo()) return;
+        if (encerrarSessaoExpirada(e)) return;
         setErroSync(mensagemErroAuth(e));
         setStatus('pendente');
       } finally {
@@ -72,7 +81,7 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
         if (aindaAtivo()) setSincronizando(false);
       }
     },
-    [substituirEstado],
+    [substituirEstado, encerrarSessaoExpirada],
   );
 
   useEffect(() => {

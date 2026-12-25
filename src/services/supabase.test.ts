@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { mensagemErroAuth } from './supabase';
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ehSessaoExpirada, mensagemErroAuth } from './supabase';
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  vi.resetModules();
+});
 
 describe('mensagens de erro de autenticação', () => {
   it('traduz erros comuns do Supabase sem jargão', () => {
@@ -8,5 +15,25 @@ describe('mensagens de erro de autenticação', () => {
     expect(mensagemErroAuth(new Error('Password should be at least 6 characters'))).toContain('6 caracteres');
     expect(mensagemErroAuth(new Error('Email not confirmed'))).toContain('Confirme seu email');
     expect(mensagemErroAuth(new Error('Failed to fetch'))).toContain('Sem conexão');
+    expect(mensagemErroAuth(new Error('JWT expired'))).toContain('sessão expirou');
+  });
+
+  it('reconhece sessão expirada para forçar novo login', () => {
+    expect(ehSessaoExpirada(new Error('JWT expired'))).toBe(true);
+    expect(ehSessaoExpirada(new Error('Invalid login credentials'))).toBe(false);
+  });
+});
+
+describe('sessão sem persistência no navegador', () => {
+  it('remove tokens deixados por versões anteriores ao carregar o app', async () => {
+    localStorage.setItem('sb-projeto-auth-token', '{"access_token":"segredo"}');
+    sessionStorage.setItem('sb-projeto-auth-token', '{"access_token":"segredo"}');
+    localStorage.setItem('supabase.auth.token', 'segredo');
+
+    await import('./supabase');
+
+    expect(localStorage.getItem('sb-projeto-auth-token')).toBeNull();
+    expect(sessionStorage.getItem('sb-projeto-auth-token')).toBeNull();
+    expect(localStorage.getItem('supabase.auth.token')).toBeNull();
   });
 });

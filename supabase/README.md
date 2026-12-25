@@ -34,6 +34,9 @@ VITE_SUPABASE_ANON_KEY=sua-anon-public-key
   `capiba_save_state`. Sem internet, o app continua funcionando offline e mostra *alterações
   pendentes*; ao voltar a conexão, sincroniza automaticamente.
 - **Sair**: encerra a sessão e mantém os dados no dispositivo; nada é apagado.
+- **Sessão sem persistência**: `persistSession: false` e `autoRefreshToken: false` no cliente;
+  nenhum token fica em `localStorage`/`sessionStorage`. Abrir ou recarregar o app pede login
+  novamente, e tokens antigos (`sb-*-auth-token`) são removidos na inicialização.
 - **Segurança**: todas as tabelas têm RLS (`user_id = auth.uid()`); as funções de sincronização
   exigem sessão autenticada e operam somente sobre `auth.uid()`. A chave `anon` é pública por
   design — a proteção é o RLS, não o segredo da chave.
