@@ -1,0 +1,915 @@
+[
+  {
+    "id": "arroz_branco_cozido",
+    "nome": "Arroz branco cozido",
+    "categoria": "Grãos e cereais",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 128,
+    "proteina_g": 2.5,
+    "carboidrato_g": 28.1,
+    "gordura_g": 0.3,
+    "fibra_g": 0.4,
+    "sodio_mg": 1,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 150 },
+      { "rotulo": "colher (sopa)", "quantidadeBase": 20 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "arroz_integral_cozido",
+    "nome": "Arroz integral cozido",
+    "categoria": "Grãos e cereais",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 124,
+    "proteina_g": 2.6,
+    "carboidrato_g": 25.6,
+    "gordura_g": 1,
+    "fibra_g": 1.8,
+    "sodio_mg": 2,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 150 },
+      { "rotulo": "colher (sopa)", "quantidadeBase": 20 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "feijao_carioca_cozido",
+    "nome": "Feijão carioca cozido",
+    "categoria": "Grãos e cereais",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 76,
+    "proteina_g": 4.8,
+    "carboidrato_g": 13.6,
+    "gordura_g": 0.5,
+    "fibra_g": 3.2,
+    "sodio_mg": 2,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 150 },
+      { "rotulo": "colher (sopa)", "quantidadeBase": 20 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "feijao_preto_cozido",
+    "nome": "Feijão preto cozido",
+    "categoria": "Grãos e cereais",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 77,
+    "proteina_g": 4.5,
+    "carboidrato_g": 14,
+    "gordura_g": 0.4,
+    "fibra_g": 3.5,
+    "sodio_mg": 2,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 150 },
+      { "rotulo": "colher (sopa)", "quantidadeBase": 20 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "macarrao_cozido",
+    "nome": "Macarrão cozido (sem molho)",
+    "categoria": "Grãos e cereais",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 131,
+    "proteina_g": 4.5,
+    "carboidrato_g": 25,
+    "gordura_g": 1.1,
+    "fibra_g": 1.2,
+    "sodio_mg": 5,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 140 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "aveia_flocos",
+    "nome": "Aveia em flocos",
+    "categoria": "Grãos e cereais",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 389,
+    "proteina_g": 13.9,
+    "carboidrato_g": 66.3,
+    "gordura_g": 6.9,
+    "fibra_g": 10.6,
+    "sodio_mg": 2,
+    "equivalencias": [
+      { "rotulo": "colher (sopa)", "quantidadeBase": 10 },
+      { "rotulo": "xícara (chá)", "quantidadeBase": 80 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "pao_frances",
+    "nome": "Pão francês",
+    "categoria": "Grãos e cereais",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 265,
+    "proteina_g": 8.6,
+    "carboidrato_g": 50.5,
+    "gordura_g": 3.2,
+    "fibra_g": 2.5,
+    "sodio_mg": 450,
+    "equivalencias": [
+      { "rotulo": "unidade (50 g)", "quantidadeBase": 50 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "ovo_coorto",
+    "nome": "Ovo cozido ou caipira",
+    "categoria": "Proteínas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 155,
+    "proteina_g": 12.6,
+    "carboidrato_g": 1.1,
+    "gordura_g": 10.6,
+    "fibra_g": 0,
+    "sodio_mg": 124,
+    "equivalencias": [
+      { "rotulo": "unidade (55 g)", "quantidadeBase": 55 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "frango_peito_grelhado",
+    "nome": "Peito de frango grelhado",
+    "categoria": "Proteínas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 165,
+    "proteina_g": 31,
+    "carboidrato_g": 0,
+    "gordura_g": 3.6,
+    "fibra_g": 0,
+    "sodio_mg": 74,
+    "equivalencias": [
+      { "rotulo": "filé médio (150 g)", "quantidadeBase": 150 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "frango_coxa_grelhada",
+    "nome": "Coxa de frango grelhada (sem pele)",
+    "categoria": "Proteínas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 185,
+    "proteina_g": 25,
+    "carboidrato_g": 0,
+    "gordura_g": 9,
+    "fibra_g": 0,
+    "sodio_mg": 90,
+    "equivalencias": [
+      { "rotulo": "unidade (120 g)", "quantidadeBase": 120 }
+    ],
+    "fonte": "Referência",
+    "versao": 1
+  },
+  {
+    "id": "carne_patinho_grelhada",
+    "nome": "Patinho bovino grelhado",
+    "categoria": "Proteínas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 217,
+    "proteina_g": 29,
+    "carboidrato_g": 0,
+    "gordura_g": 10.5,
+    "fibra_g": 0,
+    "sodio_mg": 68,
+    "equivalencias": [
+      { "rotulo": "bife (120 g)", "quantidadeBase": 120 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "carne_alcatra_grelhada",
+    "nome": "Alcatra bovina grelhada",
+    "categoria": "Proteínas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 250,
+    "proteina_g": 27,
+    "carboidrato_g": 0,
+    "gordura_g": 15,
+    "fibra_g": 0,
+    "sodio_mg": 65,
+    "equivalencias": [
+      { "rotulo": "bife (120 g)", "quantidadeBase": 120 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "porco_lombo_grelhado",
+    "nome": "Lombo de porco grelhado",
+    "categoria": "Proteínas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 205,
+    "proteina_g": 28,
+    "carboidrato_g": 0,
+    "gordura_g": 9.5,
+    "fibra_g": 0,
+    "sodio_mg": 70,
+    "equivalencias": [
+      { "rotulo": "porção (120 g)", "quantidadeBase": 120 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "tilapia_grelhada",
+    "nome": "Tilápia grelhada",
+    "categoria": "Proteínas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 128,
+    "proteina_g": 26,
+    "carboidrato_g": 0,
+    "gordura_g": 2.5,
+    "fibra_g": 0,
+    "sodio_mg": 55,
+    "equivalencias": [
+      { "rotulo": "filé (150 g)", "quantidadeBase": 150 }
+    ],
+    "fonte": "Referência",
+    "versao": 1
+  },
+  {
+    "id": "atum_agua",
+    "nome": "Atum em água (escorrido)",
+    "categoria": "Proteínas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 116,
+    "proteina_g": 25.5,
+    "carboidrato_g": 0,
+    "gordura_g": 1,
+    "fibra_g": 0,
+    "sodio_mg": 320,
+    "equivalencias": [
+      { "rotulo": "lata (170 g)", "quantidadeBase": 170 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "tofu_firme",
+    "nome": "Tofu firme",
+    "categoria": "Proteínas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 144,
+    "proteina_g": 15.8,
+    "carboidrato_g": 3,
+    "gordura_g": 8.7,
+    "fibra_g": 2.3,
+    "sodio_mg": 14,
+    "equivalencias": [
+      { "rotulo": "porção (100 g)", "quantidadeBase": 100 }
+    ],
+    "fonte": "USDA",
+    "versao": 1
+  },
+  {
+    "id": "sardinha_agua",
+    "nome": "Sardinha em água (escorrida)",
+    "categoria": "Proteínas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 208,
+    "proteina_g": 24.6,
+    "carboidrato_g": 0,
+    "gordura_g": 11.5,
+    "fibra_g": 0,
+    "sodio_mg": 307,
+    "equivalencias": [
+      { "rotulo": "lata (125 g)", "quantidadeBase": 125 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "leite_integral",
+    "nome": "Leite integral",
+    "categoria": "Laticínios",
+    "unidade_referencia": "ml",
+    "base": 100,
+    "kcal": 61,
+    "proteina_g": 3.2,
+    "carboidrato_g": 4.8,
+    "gordura_g": 3.3,
+    "fibra_g": 0,
+    "sodio_mg": 43,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 200 },
+      { "rotulo": "copo (200 ml)", "quantidadeBase": 200 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "leite_desnatado",
+    "nome": "Leite desnatado",
+    "categoria": "Laticínios",
+    "unidade_referencia": "ml",
+    "base": 100,
+    "kcal": 35,
+    "proteina_g": 3.4,
+    "carboidrato_g": 5,
+    "gordura_g": 0.2,
+    "fibra_g": 0,
+    "sodio_mg": 46,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 200 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "iogurte_natural_integral",
+    "nome": "Iogurte natural integral",
+    "categoria": "Laticínios",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 70,
+    "proteina_g": 3.8,
+    "carboidrato_g": 5,
+    "gordura_g": 4,
+    "fibra_g": 0,
+    "sodio_mg": 50,
+    "equivalencias": [
+      { "rotulo": "pote (170 g)", "quantidadeBase": 170 },
+      { "rotulo": "colher (sopa)", "quantidadeBase": 15 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "iogurte_grego_natural",
+    "nome": "Iogurte grego natural",
+    "categoria": "Laticínios",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 97,
+    "proteina_g": 9,
+    "carboidrato_g": 3.9,
+    "gordura_g": 5,
+    "fibra_g": 0,
+    "sodio_mg": 36,
+    "equivalencias": [
+      { "rotulo": "pote (170 g)", "quantidadeBase": 170 },
+      { "rotulo": "colher (sopa)", "quantidadeBase": 15 }
+    ],
+    "fonte": "Referência",
+    "versao": 1
+  },
+  {
+    "id": "queijo_minas",
+    "nome": "Queijo minas frescal",
+    "categoria": "Laticínios",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 268,
+    "proteina_g": 18,
+    "carboidrato_g": 1.5,
+    "gordura_g": 21,
+    "fibra_g": 0,
+    "sodio_mg": 600,
+    "equivalencias": [
+      { "rotulo": "fatia (30 g)", "quantidadeBase": 30 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "queijo_mussarela",
+    "nome": "Queijo muçarela",
+    "categoria": "Laticínios",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 280,
+    "proteina_g": 24,
+    "carboidrato_g": 2.2,
+    "gordura_g": 19.5,
+    "fibra_g": 0,
+    "sodio_mg": 450,
+    "equivalencias": [
+      { "rotulo": "fatia (30 g)", "quantidadeBase": 30 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "requeijao_cremoso",
+    "nome": "Requeijão cremoso",
+    "categoria": "Laticínios",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 230,
+    "proteina_g": 5,
+    "carboidrato_g": 4.5,
+    "gordura_g": 22,
+    "fibra_g": 0,
+    "sodio_mg": 550,
+    "equivalencias": [
+      { "rotulo": "colher (sopa)", "quantidadeBase": 20 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "banana_prata",
+    "nome": "Banana prata",
+    "categoria": "Frutas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 89,
+    "proteina_g": 1.1,
+    "carboidrato_g": 22.8,
+    "gordura_g": 0.2,
+    "fibra_g": 2.6,
+    "sodio_mg": 1,
+    "equivalencias": [
+      { "rotulo": "unidade média (80 g)", "quantidadeBase": 80 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "maca",
+    "nome": "Maçã (com casca)",
+    "categoria": "Frutas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 52,
+    "proteina_g": 0.3,
+    "carboidrato_g": 13.8,
+    "gordura_g": 0.2,
+    "fibra_g": 2.4,
+    "sodio_mg": 1,
+    "equivalencias": [
+      { "rotulo": "unidade média (150 g)", "quantidadeBase": 150 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "laranja",
+    "nome": "Laranja",
+    "categoria": "Frutas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 47,
+    "proteina_g": 0.9,
+    "carboidrato_g": 11.8,
+    "gordura_g": 0.1,
+    "fibra_g": 2.4,
+    "sodio_mg": 0,
+    "equivalencias": [
+      { "rotulo": "unidade média (150 g)", "quantidadeBase": 150 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "manga",
+    "nome": "Manga",
+    "categoria": "Frutas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 60,
+    "proteina_g": 0.8,
+    "carboidrato_g": 15,
+    "gordura_g": 0.4,
+    "fibra_g": 1.6,
+    "sodio_mg": 2,
+    "equivalencias": [
+      { "rotulo": "unidade média (200 g)", "quantidadeBase": 200 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "mamao_formosa",
+    "nome": "Mamão formosa",
+    "categoria": "Frutas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 43,
+    "proteina_g": 0.5,
+    "carboidrato_g": 10.9,
+    "gordura_g": 0.1,
+    "fibra_g": 1.7,
+    "sodio_mg": 4,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 140 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "morango",
+    "nome": "Morango",
+    "categoria": "Frutas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 32,
+    "proteina_g": 0.7,
+    "carboidrato_g": 7.7,
+    "gordura_g": 0.3,
+    "fibra_g": 2,
+    "sodio_mg": 1,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 150 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "uva",
+    "nome": "Uva",
+    "categoria": "Frutas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 69,
+    "proteina_g": 0.7,
+    "carboidrato_g": 18.1,
+    "gordura_g": 0.2,
+    "fibra_g": 0.9,
+    "sodio_mg": 2,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 150 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "abacaxi",
+    "nome": "Abacaxi",
+    "categoria": "Frutas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 50,
+    "proteina_g": 0.5,
+    "carboidrato_g": 12.6,
+    "gordura_g": 0.1,
+    "fibra_g": 1.4,
+    "sodio_mg": 1,
+    "equivalencias": [
+      { "rotulo": "fatia (100 g)", "quantidadeBase": 100 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "pera",
+    "nome": "Pera",
+    "categoria": "Frutas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 57,
+    "proteina_g": 0.4,
+    "carboidrato_g": 15.2,
+    "gordura_g": 0.2,
+    "fibra_g": 3.1,
+    "sodio_mg": 1,
+    "equivalencias": [
+      { "rotulo": "unidade média (160 g)", "quantidadeBase": 160 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "limao",
+    "nome": "Limão",
+    "categoria": "Frutas",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 25,
+    "proteina_g": 0.8,
+    "carboidrato_g": 8.4,
+    "gordura_g": 0.2,
+    "fibra_g": 2.5,
+    "sodio_mg": 1,
+    "equivalencias": [
+      { "rotulo": "unidade média (60 g)", "quantidadeBase": 60 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "alface",
+    "nome": "Alface",
+    "categoria": "Verduras e legumes",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 15,
+    "proteina_g": 1.4,
+    "carboidrato_g": 2.9,
+    "gordura_g": 0.2,
+    "fibra_g": 1.5,
+    "sodio_mg": 8,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 100 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "tomate",
+    "nome": "Tomate",
+    "categoria": "Verduras e legumes",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 18,
+    "proteina_g": 0.9,
+    "carboidrato_g": 3.9,
+    "gordura_g": 0.2,
+    "fibra_g": 1.2,
+    "sodio_mg": 5,
+    "equivalencias": [
+      { "rotulo": "unidade média (100 g)", "quantidadeBase": 100 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "cenoura",
+    "nome": "Cenoura",
+    "categoria": "Verduras e legumes",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 41,
+    "proteina_g": 0.9,
+    "carboidrato_g": 9.6,
+    "gordura_g": 0.2,
+    "fibra_g": 2.8,
+    "sodio_mg": 69,
+    "equivalencias": [
+      { "rotulo": "unidade média (60 g)", "quantidadeBase": 60 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "brocolis",
+    "nome": "Brócolis cozido",
+    "categoria": "Verduras e legumes",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 34,
+    "proteina_g": 2.8,
+    "carboidrato_g": 6.6,
+    "gordura_g": 0.4,
+    "fibra_g": 2.6,
+    "sodio_mg": 33,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 100 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "batata_inglesa_cozida",
+    "nome": "Batata inglesa cozida",
+    "categoria": "Verduras e legumes",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 78,
+    "proteina_g": 1.7,
+    "carboidrato_g": 17.5,
+    "gordura_g": 0.1,
+    "fibra_g": 1.8,
+    "sodio_mg": 4,
+    "equivalencias": [
+      { "rotulo": "unidade média (100 g)", "quantidadeBase": 100 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "batata_doce_cozida",
+    "nome": "Batata-doce cozida",
+    "categoria": "Verduras e legumes",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 90,
+    "proteina_g": 2,
+    "carboidrato_g": 20.7,
+    "gordura_g": 0.2,
+    "fibra_g": 3.3,
+    "sodio_mg": 36,
+    "equivalencias": [
+      { "rotulo": "unidade média (100 g)", "quantidadeBase": 100 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "abobora_cabotia_cozida",
+    "nome": "Abóbora cabotiá cozida",
+    "categoria": "Verduras e legumes",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 38,
+    "proteina_g": 1.1,
+    "carboidrato_g": 8.8,
+    "gordura_g": 0.2,
+    "fibra_g": 1.5,
+    "sodio_mg": 2,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 120 }
+    ],
+    "fonte": "Referência",
+    "versao": 1
+  },
+  {
+    "id": "azeite_oliva",
+    "nome": "Azeite de oliva",
+    "categoria": "Gorduras e condimentos",
+    "unidade_referencia": "ml",
+    "base": 100,
+    "kcal": 884,
+    "proteina_g": 0,
+    "carboidrato_g": 0,
+    "gordura_g": 100,
+    "fibra_g": 0,
+    "sodio_mg": 2,
+    "equivalencias": [
+      { "rotulo": "colher (sopa)", "quantidadeBase": 13 },
+      { "rotulo": "colher (chá)", "quantidadeBase": 4.5 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "oleo_soja",
+    "nome": "Óleo de soja",
+    "categoria": "Gorduras e condimentos",
+    "unidade_referencia": "ml",
+    "base": 100,
+    "kcal": 884,
+    "proteina_g": 0,
+    "carboidrato_g": 0,
+    "gordura_g": 100,
+    "fibra_g": 0,
+    "sodio_mg": 0,
+    "equivalencias": [
+      { "rotulo": "colher (sopa)", "quantidadeBase": 13 },
+      { "rotulo": "colher (chá)", "quantidadeBase": 4.5 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "manteiga",
+    "nome": "Manteiga",
+    "categoria": "Gorduras e condimentos",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 717,
+    "proteina_g": 0.9,
+    "carboidrato_g": 0.1,
+    "gordura_g": 81,
+    "fibra_g": 0,
+    "sodio_mg": 12,
+    "equivalencias": [
+      { "rotulo": "colher (sopa)", "quantidadeBase": 12 },
+      { "rotulo": "colher (chá)", "quantidadeBase": 5 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "amendoim_torrado",
+    "nome": "Amendoim torrado",
+    "categoria": "Gorduras e condimentos",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 567,
+    "proteina_g": 25.8,
+    "carboidrato_g": 16.1,
+    "gordura_g": 49.2,
+    "fibra_g": 8.5,
+    "sodio_mg": 15,
+    "equivalencias": [
+      { "rotulo": "colher (sopa)", "quantidadeBase": 15 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "acucar_refinado",
+    "nome": "Açúcar refinado",
+    "categoria": "Gorduras e condimentos",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 387,
+    "proteina_g": 0,
+    "carboidrato_g": 99.9,
+    "gordura_g": 0,
+    "fibra_g": 0,
+    "sodio_mg": 0,
+    "equivalencias": [
+      { "rotulo": "colher (sopa)", "quantidadeBase": 12 },
+      { "rotulo": "colher (chá)", "quantidadeBase": 4 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "cafe_preto",
+    "nome": "Café preto (sem açúcar)",
+    "categoria": "Bebidas e outros",
+    "unidade_referencia": "ml",
+    "base": 100,
+    "kcal": 2,
+    "proteina_g": 0.1,
+    "carboidrato_g": 0,
+    "gordura_g": 0,
+    "fibra_g": 0,
+    "sodio_mg": 2,
+    "equivalencias": [
+      { "rotulo": "xícara (chá)", "quantidadeBase": 150 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "suco_laranja",
+    "nome": "Suco de laranja integral",
+    "categoria": "Bebidas e outros",
+    "unidade_referencia": "ml",
+    "base": 100,
+    "kcal": 45,
+    "proteina_g": 0.7,
+    "carboidrato_g": 10.4,
+    "gordura_g": 0.2,
+    "fibra_g": 0.2,
+    "sodio_mg": 1,
+    "equivalencias": [
+      { "rotulo": "copo (200 ml)", "quantidadeBase": 200 }
+    ],
+    "fonte": "TACO",
+    "versao": 1
+  },
+  {
+    "id": "refrigerante_comum",
+    "nome": "Refrigerante com açúcar",
+    "categoria": "Bebidas e outros",
+    "unidade_referencia": "ml",
+    "base": 100,
+    "kcal": 43,
+    "proteina_g": 0,
+    "carboidrato_g": 10.6,
+    "gordura_g": 0,
+    "fibra_g": 0,
+    "sodio_mg": 10,
+    "equivalencias": [
+      { "rotulo": "lata (350 ml)", "quantidadeBase": 350 }
+    ],
+    "fonte": "Referência",
+    "versao": 1
+  },
+  {
+    "id": "chocolate_meio_amargo",
+    "nome": "Chocolate meio-amargo",
+    "categoria": "Bebidas e outros",
+    "unidade_referencia": "g",
+    "base": 100,
+    "kcal": 540,
+    "proteina_g": 6.5,
+    "carboidrato_g": 58,
+    "gordura_g": 32,
+    "fibra_g": 7,
+    "sodio_mg": 20,
+    "equivalencias": [
+      { "rotulo": "quadradinho (10 g)", "quantidadeBase": 10 },
+      { "rotulo": "barra (25 g)", "quantidadeBase": 25 }
+    ],
+    "fonte": "Referência",
+    "versao": 1
+  }
+]

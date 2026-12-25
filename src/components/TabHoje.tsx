@@ -1,0 +1,282 @@
+import type { CSSProperties } from 'react';
+import type { AppState, MealItem, MetaCalculada, TipoRefeicao } from '../types';
+import type { CapibaActions } from '../state/useCapiba';
+import { addDays, formatarDataBR, hojeISO } from '../domain/dates';
+import { somarNutrientes, fmtG, fmtKcal, fmtQuantidade } from '../domain/nutrition';
+import { avaliarRevisao } from '../domain/goals';
+import { estadoCompanheiro } from '../domain/companion';
+
+const TIPOS: { id: TipoRefeicao; label: string; emoji: string }[] = [
+  { id: 'cafe', label: 'Café da manhã', emoji: '☀️' },
+  { id: 'almoco', label: 'Almoço', emoji: '🍽️' },
+  { id: 'lanche', label: 'Lanche', emoji: '🍎' },
+  { id: 'jantar', label: 'Jantar', emoji: '🌙' },
+];
+
+interface Props {
+  state: AppState;
+  actions: CapibaActions;
+  meta: MetaCalculada | null;
+  data: string;
+  onChangeData: (data: string) => void;
+  onEditarItem: (mealId: string, item: MealItem) => void;
+  onAbrirRegistrar: (tipo?: TipoRefeicao) => void;
+  onIrParaCapiba: () => void;
+}
+
+export function TabHoje({
+  state,
+  actions,
+  meta,
+  data,
+  onChangeData,
+  onEditarItem,
+  onAbrirRegistrar,
+  onIrParaCapiba,
+}: Props) {
+  const mealsDoDia = state.meals.filter((m) => m.date === data);
+  const total = somarNutrientes(mealsDoDia.flatMap((m) => m.items.map((i) => i.nutrients)));
+  const agua = state.hydration.find((h) => h.date === data)?.ml ?? 0;
+  const metaAgua = state.profile?.metaAguaMl ?? 2000;
+  const companheiro = estadoCompanheiro(state, total, meta);
+  const hoje = hojeISO();
+  const objetivo = state.profile?.objetivo;
+  const mostrarContador = state.profile?.mostrarContador ?? true;
+  const mostrarAgua = state.profile?.mostrarAgua ?? true;
+  const revisao = data === hoje ? avaliarRevisao(state.profile!, state.measurements, hoje) : null;
+
+  const pct = meta && meta.kcal > 0 ? Math.min(100, (total.kcal / meta.kcal) * 100) : 0;
+  const restante = meta ? meta.kcal - total.kcal : null;
+  const excedeu = meta != null && restante! < 0;
+
+  function barra(valor: number, alvo: number, cls: string) {
+    const p = alvo > 0 ? Math.min(100, (valor / alvo) * 100) : 0;
+    return (
+      <div className="macro-row">
+        <div className="macro-label">
+          <span>{cls.charAt(0).toUpperCase() + cls.slice(1)}</span>
+          <span>
+            {fmtG(valor)} <span className="muted">/ {fmtG(alvo)}</span>
+          </span>
+        </div>
+        <div className="bar-track">
+          <div className={`bar-fill ${cls}`} style={{ width: `${p}%` }} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="header">
+        <div>
+          <p className="muted small">OLÁ, {state.profile?.nome.toUpperCase() ?? 'VOCÊ'}</p>
+          <h1>{data === hoje ? 'Hoje' : formatarDataBR(data)}</h1>
+        </div>
+        <div className="row" style={{ gap: 4 }}>
+          <button
+            className="icon-btn"
+            aria-label="Dia anterior"
+            onClick={() => onChangeData(addDays(data, -1))}
+          >
+            ‹
+          </button>
+          {data !== hoje && (
+            <button className="chip" onClick={() => onChangeData(hoje)} type="button">
+              Hoje
+            </button>
+          )}
+          <button
+            className="icon-btn"
+            aria-label="Próximo dia"
+            disabled={data >= hoje}
+            style={{ opacity: data >= hoje ? 0.3 : 1 }}
+            onClick={() => onChangeData(addDays(data, 1))}
+          >
+            ›
+          </button>
+        </div>
+      </div>
+
+      {revisao && (
+        <div className="card stack" style={{ marginBottom: 12, background: 'var(--accent-soft)', borderColor: 'transparent' }}>
+          <p className="small bold">🐾 Hora de revisar</p>
+          <p className="small">{revisao.mensagem}</p>
+          <div className="row">
+            <button className="btn btn-sm btn-secondary" onClick={onIrParaCapiba} type="button">
+              Ver objetivo
+            </button>
+            <button
+              className="btn btn-sm"
+              onClick={() =>
+                actions.atualizarPerfil({ revisaoEm: addDays(hoje, 28) })
+              }
+              type="button"
+            >
+              Revisão feita
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="card stack">
+        {mostrarContador ? (
+          <div className="ring-wrap">
+            <div
+              className={`ring ${excedeu && objetivo !== 'gain' ? 'over' : ''}`}
+              style={{ '--pct': `${pct}%` } as CSSProperties}
+            >
+              <div className="ring-inner">
+                <span className="ring-big">{fmtKcal(total.kcal)}</span>
+                <span className="ring-label">
+                  {meta ? `de ${fmtKcal(meta.kcal)}` : 'registradas hoje'}
+                </span>
+              </div>
+            </div>
+            {meta && restante != null && (
+              <span className="muted small">
+                {restante >= 0
+                  ? objetivo === 'gain'
+                    ? `faltam ${fmtKcal(restante)} para a meta`
+                    : `restam ${fmtKcal(restante)}`
+                  : `${fmtKcal(Math.abs(restante))} acima da meta — sem culpa, amanhã é novo dia`}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="center">
+            <h2>{fmtKcal(total.kcal)}</h2>
+            <p className="muted small">Contador oculto por escolha sua</p>
+          </div>
+        )}
+
+        {meta && (
+          <div className="stack" style={{ gap: 10, marginTop: 4 }}>
+            {barra(total.proteina_g, meta.proteina_g, 'proteina')}
+            {barra(total.carboidrato_g, meta.carboidrato_g, 'carboidrato')}
+            {barra(total.gordura_g, meta.gordura_g, 'gordura')}
+            {barra(total.fibra_g, meta.fibra_g, 'fibra')}
+          </div>
+        )}
+      </div>
+
+      {mostrarAgua && (
+        <div className="card row-between">
+          <div>
+            <h3>💧 Água</h3>
+            <p className="muted small">
+              {agua} / {metaAgua} ml
+            </p>
+          </div>
+          <div className="row" style={{ gap: 6 }}>
+            <button className="chip" onClick={() => actions.ajustarAgua(data, -250)} type="button">
+              −250
+            </button>
+            <button
+              className="chip active"
+              onClick={() => actions.ajustarAgua(data, 250)}
+              type="button"
+            >
+              +250
+            </button>
+            <button className="chip" onClick={() => actions.ajustarAgua(data, 500)} type="button">
+              +500
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="companion">
+        <div className="avatar" aria-hidden="true">
+          🦫
+        </div>
+        <div>
+          <p className="small bold">Capiba · nível {companheiro.nivel}</p>
+          <p className="small" style={{ marginTop: 3 }}>
+            {companheiro.humor}
+          </p>
+        </div>
+      </div>
+
+      <div className="card stack" style={{ marginTop: 12 }}>
+        <div className="row-between">
+          <h2>Refeições</h2>
+          <span className="muted small">{mealsDoDia.reduce((a, m) => a + m.items.length, 0)} itens</span>
+        </div>
+
+        {TIPOS.map((tipo) => {
+          const meal = mealsDoDia.find((m) => m.tipo === tipo.id);
+          const kcal = somarNutrientes(meal?.items.map((i) => i.nutrients) ?? []).kcal;
+          return (
+            <div className="meal-block" key={tipo.id}>
+              <div className="meal-head">
+                <div className="row" style={{ gap: 6 }}>
+                  <span>{tipo.emoji}</span>
+                  <h3>{tipo.label}</h3>
+                </div>
+                <div className="row" style={{ gap: 4 }}>
+                  {kcal > 0 && <span className="muted small bold">{fmtKcal(kcal)}</span>}
+                  <button
+                    className="icon-btn"
+                    aria-label={`Adicionar em ${tipo.label}`}
+                    onClick={() => onAbrirRegistrar(tipo.id)}
+                  >
+                    ＋
+                  </button>
+                </div>
+              </div>
+              {meal?.items.map((item) => (
+                <div className="meal-item" key={item.id}>
+                  <div className="grow">
+                    <p className="small bold">{item.nome}</p>
+                    <p className="muted small">
+                      {fmtQuantidade(item.quantidade)} {item.unidade} · {fmtKcal(item.nutrients.kcal)}
+                    </p>
+                  </div>
+                  <div className="row" style={{ gap: 2 }}>
+                    <button
+                      className="icon-btn"
+                      aria-label={`Editar ${item.nome}`}
+                      onClick={() => onEditarItem(meal.id, item)}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      className="icon-btn"
+                      aria-label={`Remover ${item.nome}`}
+                      onClick={() => actions.removerItem(meal.id, item.id)}
+                    >
+                      🗑
+                    </button>
+                  </div>
+                </div>
+              ))}
+              {!meal && (
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => onAbrirRegistrar(tipo.id)}
+                  type="button"
+                >
+                  + Registrar {tipo.label.toLowerCase()}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <button
+        className="btn btn-block"
+        style={{ marginTop: 12 }}
+        onClick={() => onAbrirRegistrar()}
+        type="button"
+      >
+        📷 Registrar refeição
+      </button>
+      <p className="muted small center" style={{ marginTop: 8 }}>
+        No MVP, o registro é pelo catálogo local. Identificação por foto virá quando você plugar sua
+        LLM (ponto de extensão já preparado).
+      </p>
+    </div>
+  );
+}

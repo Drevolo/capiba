@@ -1,0 +1,13 @@
+{
+  "name": "Capiba — alimentação no seu ritmo",
+  "short_name": "Capiba",
+  "description": "Registro de alimentação com catálogo por 100g e metas adaptáveis.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#f6f1e7",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
