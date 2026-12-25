@@ -30,9 +30,10 @@ export function formatarRitmo(distanciaKm: number, duracaoMin: number): string |
     return null;
   }
   const minPorKm = duracaoMin / distanciaKm;
-  const mins = Math.floor(minPorKm);
-  const segs = Math.round((minPorKm - mins) * 60);
-  return `${mins}:${String(segs === 60 ? 0 : segs).padStart(2, '0')} /km`;
+  const totalSegs = Math.round(minPorKm * 60);
+  const mins = Math.floor(totalSegs / 60);
+  const segs = totalSegs % 60;
+  return `${mins}:${String(segs).padStart(2, '0')} /km`;
 }
 
 export interface ResumoTreino {

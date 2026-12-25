@@ -93,9 +93,23 @@ export function Onboarding({ onConcluir, auth }: Props) {
       const i = Number(idade);
       const a = Number(altura);
       const p = Number(peso);
-      if (!Number.isFinite(i) || i < 10 || i > 100) return setErro('Informe uma idade entre 10 e 100.');
+      const pd = Number(pesoDesejado);
+      if (!Number.isInteger(i) || i < 10 || i > 100) return setErro('Informe uma idade inteira entre 10 e 100.');
       if (!Number.isFinite(a) || a < 100 || a > 250) return setErro('Informe uma altura entre 100 e 250 cm.');
       if (!Number.isFinite(p) || p < 25 || p > 300) return setErro('Informe um peso entre 25 e 300 kg.');
+      if (!pesoDesejado.trim() || !Number.isFinite(pd) || pd < 25 || pd > 300) {
+        return setErro('Informe um peso desejado entre 25 e 300 kg.');
+      }
+    }
+    if (passo === 2 && meta) {
+      const ovKcal = Number(overrideKcal.replace(',', '.'));
+      const ovProt = Number(overrideProteina.replace(',', '.'));
+      if (overrideKcal.trim() && (!Number.isFinite(ovKcal) || ovKcal < 1 || ovKcal > 20000)) {
+        return setErro('Informe uma meta de kcal entre 1 e 20.000.');
+      }
+      if (overrideProteina.trim() && (!Number.isFinite(ovProt) || ovProt < 1 || ovProt > 2000)) {
+        return setErro('Informe uma meta de proteína entre 1 e 2.000 g.');
+      }
     }
     if (passo < 3) setPasso(passo + 1);
   }
@@ -112,7 +126,7 @@ export function Onboarding({ onConcluir, auth }: Props) {
         </div>
       )}
 
-      <div className="step-dots">
+      <div className="step-dots" role="progressbar" aria-label="Configuração" aria-valuemin={1} aria-valuemax={4} aria-valuenow={passo + 1}>
         {[0, 1, 2, 3].map((i) => (
           <span key={i} className={i <= passo ? 'on' : ''} />
         ))}
@@ -124,6 +138,7 @@ export function Onboarding({ onConcluir, auth }: Props) {
             {(['lose', 'gain', 'maintain', 'light'] as Objetivo[]).map((o) => (
               <button
                 key={o}
+                aria-pressed={objetivoEfetivo === o}
                 className={`grade-btn ${objetivoEfetivo === o ? 'active' : ''}`}
                 disabled={riscos.length > 0 && o !== 'light'}
                 onClick={() => setObjetivo(o)}
@@ -170,12 +185,12 @@ export function Onboarding({ onConcluir, auth }: Props) {
         <div className="card stack">
           <div className="field">
             <label htmlFor="nome">Como podemos te chamar?</label>
-            <input id="nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome" />
+            <input id="nome" maxLength={100} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome" />
           </div>
           <div className="row">
             <div className="field grow">
               <label htmlFor="idade">Idade</label>
-              <input id="idade" type="number" value={idade} onChange={(e) => setIdade(e.target.value)} />
+              <input id="idade" min={10} max={100} step={1} type="number" value={idade} onChange={(e) => setIdade(e.target.value)} />
             </div>
             <div className="field grow">
               <label>Sexo (para a fórmula)</label>
@@ -184,7 +199,8 @@ export function Onboarding({ onConcluir, auth }: Props) {
                   <button
                     key={s}
                     type="button"
-                    className={`chip ${sexo === s ? 'active' : ''}`}
+                    aria-pressed={sexo === s}
+                className={`chip ${sexo === s ? 'active' : ''}`}
                     onClick={() => setSexo(s)}
                   >
                     {s === 'f' ? 'Feminino' : 'Masculino'}
@@ -220,7 +236,8 @@ export function Onboarding({ onConcluir, auth }: Props) {
                 <button
                   key={a.id}
                   type="button"
-                  className={`grade-btn ${atividade === a.id ? 'active' : ''}`}
+                  aria-pressed={atividade === a.id}
+                className={`grade-btn ${atividade === a.id ? 'active' : ''}`}
                   onClick={() => setAtividade(a.id)}
                 >
                   <div className="titulo">{a.label}</div>
@@ -307,12 +324,12 @@ export function Onboarding({ onConcluir, auth }: Props) {
         </div>
       )}
 
-      {erro && <p className="notice" style={{ marginTop: 12 }}>{erro}</p>}
+      {erro && <p role="alert" className="notice" style={{ marginTop: 12 }}>{erro}</p>}
 
       {passo < 3 ? (
         <div className="row" style={{ marginTop: 20 }}>
           {passo > 0 && (
-            <button className="btn btn-secondary" onClick={() => setPasso(passo - 1)} type="button">
+            <button className="btn btn-secondary" onClick={() => { setErro(''); setPasso(passo - 1); }} type="button">
               Voltar
             </button>
           )}

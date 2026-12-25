@@ -25,6 +25,7 @@ interface Props {
   onIrParaCapiba: () => void;
   onIrParaTreino: () => void;
   onComerDeVolta: (kcal: number) => void;
+  sincronizado?: boolean;
 }
 
 export function TabHoje({
@@ -38,6 +39,7 @@ export function TabHoje({
   onIrParaCapiba,
   onIrParaTreino,
   onComerDeVolta,
+  sincronizado = false,
 }: Props) {
   const mealsDoDia = state.meals.filter((m) => m.date === data);
   const total = somarNutrientes(mealsDoDia.flatMap((m) => m.items.map((i) => i.nutrients)));
@@ -243,8 +245,9 @@ export function TabHoje({
         </div>
 
         {TIPOS.map((tipo) => {
-          const meal = mealsDoDia.find((m) => m.tipo === tipo.id);
-          const kcal = somarNutrientes(meal?.items.map((i) => i.nutrients) ?? []).kcal;
+          const grupo = mealsDoDia.filter((m) => m.tipo === tipo.id);
+          const itens = grupo.flatMap(meal => meal.items.map(item => ({ meal, item })));
+          const kcal = somarNutrientes(itens.map(({ item }) => item.nutrients)).kcal;
           return (
             <div className="meal-block" key={tipo.id}>
               <div className="meal-head">
@@ -263,7 +266,7 @@ export function TabHoje({
                   </button>
                 </div>
               </div>
-              {meal?.items.map((item) => (
+              {itens.map(({ meal, item }) => (
                 <div className="meal-item" key={item.id}>
                   <div className="grow">
                     <p className="small bold">{item.nome}</p>
@@ -289,7 +292,7 @@ export function TabHoje({
                   </div>
                 </div>
               ))}
-              {!meal && (
+              {!itens.length && (
                 <button
                   className="btn btn-ghost btn-sm"
                   onClick={() => onAbrirRegistrar(tipo.id)}
@@ -312,8 +315,10 @@ export function TabHoje({
         📷 Registrar refeição
       </button>
       <p className="muted small center" style={{ marginTop: 8 }}>
-        Registro pelo catálogo local, com cálculo proporcional por 100 g / 100 ml. Seus dados ficam
-        somente neste dispositivo.
+        Registro pelo catálogo local, com cálculo proporcional por 100 g / 100 ml.{' '}
+        {sincronizado
+          ? 'Seus dados ficam neste dispositivo e são sincronizados com sua conta.'
+          : 'Seus dados ficam somente neste dispositivo.'}
       </p>
     </div>
   );

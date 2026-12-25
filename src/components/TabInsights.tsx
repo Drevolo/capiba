@@ -138,7 +138,7 @@ export function TabInsights({ state, actions, meta }: Props) {
         </div>
         <button
           className="btn btn-block"
-          disabled={!pesoTexto.trim()}
+          disabled={!pesoTexto.trim() || dataPeso.length !== 10 || dataPeso > hoje}
           onClick={salvarPeso}
           type="button"
         >

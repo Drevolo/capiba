@@ -9,8 +9,9 @@ const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.
  * Remove também chaves deixadas por versões anteriores que persistiam sessão.
  */
 function limparSessoesPersistidas(): void {
-  for (const storage of [localStorage, sessionStorage]) {
+  for (const nome of ['localStorage', 'sessionStorage'] as const) {
     try {
+      const storage = globalThis[nome];
       const chaves: string[] = [];
       for (let i = 0; i < storage.length; i++) {
         const chave = storage.key(i);
@@ -44,8 +45,17 @@ export const supabase: SupabaseClient | null = sincronizacaoConfigurada
     })
   : null;
 
+/** Supabase pode retornar objetos de erro planos (não instâncias de Error). */
+function mensagemDe(erro: unknown): string {
+  if (erro instanceof Error) return erro.message;
+  if (erro && typeof erro === 'object' && 'message' in erro && typeof erro.message === 'string') {
+    return erro.message;
+  }
+  return String(erro);
+}
+
 export function mensagemErroAuth(erro: unknown): string {
-  const msg = erro instanceof Error ? erro.message : String(erro);
+  const msg = mensagemDe(erro);
   if (/invalid login credentials|invalid_credentials/i.test(msg)) return 'Email ou senha incorretos.';
   if (/user already registered|already exists|duplicate key/i.test(msg)) {
     return 'Este email já possui uma conta. Entre ou recupere sua senha.';
@@ -53,10 +63,13 @@ export function mensagemErroAuth(erro: unknown): string {
   if (/password should be at least/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.';
   if (/unable to validate email|invalid email/i.test(msg)) return 'Informe um email válido.';
   if (/email not confirmed/i.test(msg)) {
-    return 'Confirme seu email antes de entrar (ou desative a confirmação no Supabase para testes).';
+    return 'Confirme seu email antes de entrar.';
   }
-  if (/jwt expired|token expired|session not found|refresh_token_not_found|401/i.test(msg)) {
+  if (ehSessaoExpirada(erro)) {
     return 'Sua sessão expirou. Entre novamente para continuar sincronizando.';
+  }
+  if (/CONFLITO_SINCRONIZACAO/i.test(msg)) {
+    return 'Seus dados mudaram em outro dispositivo. Tente sincronizar novamente.';
   }
   if (/failed to fetch|network|fetch failed|timeout/i.test(msg)) {
     return 'Sem conexão com o servidor de contas. Seus dados continuam salvos neste dispositivo.';
@@ -64,7 +77,10 @@ export function mensagemErroAuth(erro: unknown): string {
   return `Não foi possível concluir: ${msg}`;
 }
 
+/** Só reconhece erros explícitos de sessão/token — não qualquer mensagem que contenha "401". */
 export function ehSessaoExpirada(erro: unknown): boolean {
-  const msg = erro instanceof Error ? erro.message : String(erro);
-  return /jwt expired|token expired|session not found|refresh_token_not_found|401/i.test(msg);
+  const msg = mensagemDe(erro);
+  return /jwt expired|token expired|expired token|session not found|auth session missing|refresh_token_not_found|invalid refresh token/i.test(
+    msg,
+  );
 }

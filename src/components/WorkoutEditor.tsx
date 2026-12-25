@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Intensidade, TipoExercicio, Workout } from '../types';
+import { Modal } from './Modal';
 import { CATEGORIAS_EXERCICIO, EXERCICIOS_BY_ID, buscarExercicios } from '../data/exerciseCatalog';
 import { INTENSIDADE_LABEL, calcularKcalTreino, formatarRitmo } from '../domain/exercise';
 import { hojeISO } from '../domain/dates';
@@ -236,7 +237,8 @@ export function WorkoutEditor({
             <button
               className="btn grow"
               type="button"
-              disabled={duracaoMin <= 0 || kcal <= 0 || !data}
+              disabled={duracaoMin <= 0 || duracaoMin > 1440 || kcal <= 0 || kcal > 20000 ||
+                distanciaKm < 0 || distanciaKm > 1000 || data.length !== 10 || data > hojeISO() || obs.length > 5000}
               onClick={() =>
                 onSalvar(
                   {
@@ -264,9 +266,9 @@ export function WorkoutEditor({
   if (inline) return conteudo;
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Registrar atividade">
-      <div className="modal stack">{conteudo}</div>
-    </div>
+    <Modal label={workout ? 'Editar atividade' : 'Registrar atividade'} onFechar={onCancelar}>
+      {conteudo}
+    </Modal>
   );
 }
 

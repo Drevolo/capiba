@@ -13,7 +13,7 @@ Publicado em https://drevolo.github.io/capiba/
 ```bash
 npm install
 npm run dev        # abre o servidor local (use o IP da rede para testar no celular)
-npm test           # 39 testes unitários + integração da interface
+npm test           # testes unitários + integração da interface
 npm run build      # typecheck + build de produção em dist/
 npm run preview    # serve o build de produção
 ```
@@ -59,16 +59,22 @@ Para permitir várias pessoas com dados isolados:
 2. Execute `supabase/schema.sql` no SQL Editor: cria 8 tabelas (`capiba_user_settings`,
    `capiba_meals`, `capiba_meal_items`, `capiba_measurements`, `capiba_hydration`,
    `capiba_workouts`, `capiba_corrections`, `capiba_sync_state`), índices, **RLS por usuário** e as
-   funções atômicas `capiba_load_state()` / `capiba_save_state(jsonb)`.
+   funções atômicas `capiba_load_state()` / `capiba_save_state(jsonb, timestamptz)`.
 3. Copie `.env.example` para `.env.local` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`. No
    GitHub, defina as mesmas duas variáveis em *Settings → Secrets and variables → Actions →
    Variables* para o build do Pages. Detalhes em `supabase/README.md`.
 
 O login/cadastro faz parte da **configuração da conta** (último passo do onboarding, depois da meta)
 e fica acessível depois em **Capiba → Conta e sincronização**, sem ocupar uma aba na navegação.
-Ao entrar, os dados locais são **mesclados** com os da conta (união por id/data; em conflito, o
-local prevalece), sem perder registros. Depois, cada mudança sincroniza automaticamente; offline, o
-app segue funcionando e envia as alterações quando a conexão voltar. Sair mantém os dados locais.
+Ao entrar, o app compara o diário local e o remoto com a última versão confirmada.
+Alterações independentes são combinadas. Se houver conflito no mesmo registro, a tela da conta
+permite escolher a versão a manter. Ao reconectar, o app consulta o servidor novamente.
+Sair mantém o diário e o vínculo com a conta no navegador. Para outra conta, use um perfil
+separado do navegador. Em um dispositivo compartilhado, sair não oculta o histórico local.
+
+**Atualização do banco** — aplique o esquema atualizado antes de publicar o cliente.
+A versão anterior da função de gravação é substituída. Consulte `supabase/README.md`.
+
 **Segurança da sessão:** o login fica apenas na memória da aba (`persistSession: false`,
 `autoRefreshToken: false`); nenhum token é gravado em `localStorage` ou `sessionStorage`, e tokens
 deixados por versões anteriores são apagados ao abrir o app. A cada abertura/recarregamento é
@@ -101,7 +107,7 @@ src/
 ├── state/useCapiba.ts         # ações e estado da aplicação
 ├── state/useAuth.ts           # sessão, sync automático e modo offline
 ├── components/                # Onboarding, abas (inclui login), editor de porção e de treino
-└── *.test.ts / *.test.tsx     # 39 testes (Vitest + Testing Library)
+└── *.test.ts / *.test.tsx     # testes (Vitest + Testing Library)
 
 supabase/
 ├── schema.sql                 # tabelas, índices, RLS e funções de sincronização

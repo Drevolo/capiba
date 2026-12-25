@@ -6,9 +6,33 @@ const STATUS: Record<StatusSync, { texto: string; estilo: string }> = {
   desligada: { texto: 'Convidado · dados só neste dispositivo', estilo: 'pill' },
   sincronizado: { texto: 'Sincronizado com sua conta', estilo: 'pill' },
   sincronizando: { texto: 'Sincronizando…', estilo: 'pill' },
-  pendente: { texto: 'Alterações pendentes (sem conexão)', estilo: 'pill accent' },
+  pendente: { texto: 'Alterações pendentes', estilo: 'pill accent' },
   erro: { texto: 'Não foi possível sincronizar', estilo: 'pill accent' },
 };
+
+const campos: Record<string, string> = {
+  nome: 'Nome', idade: 'Idade', objetivo: 'Objetivo', peso_kg: 'Peso (kg)',
+  altura_cm: 'Altura (cm)', peso_atual_kg: 'Peso atual (kg)', peso_desejado_kg: 'Peso desejado (kg)',
+  ml: 'Água (ml)', metaAguaMl: 'Meta de água (ml)', date: 'Data', quantidade: 'Quantidade',
+  unidade: 'Unidade', duracaoMin: 'Duração (min)', distanciaKm: 'Distância (km)',
+  intensidade: 'Intensidade', observacoes: 'Observações', metaMinutosSemana: 'Minutos por semana',
+  mostrarContador: 'Mostrar contador', mostrarAgua: 'Mostrar água', riscoFlags: 'Triagem',
+  metaOverride: 'Metas personalizadas', somarTreinoNaMeta: 'Incluir treino na meta',
+  revisaoEm: 'Data de revisão', dados: 'Dados pessoais', proteina_g: 'Proteína (g)',
+  atividade: 'Atividade', sexo: 'Sexo', kcal: 'Calorias', nutrients: 'Nutrientes',
+};
+
+function resumo(valor: unknown): string {
+  if (valor == null) return 'Removido';
+  if (typeof valor === 'boolean') return valor ? 'Sim' : 'Não';
+  if (Array.isArray(valor)) return valor.map(resumo).join(', ') || 'Nenhum';
+  if (typeof valor === 'object') {
+    return Object.entries(valor)
+      .filter(([k, v]) => v != null && k !== 'fotoUri' && k !== 'id')
+      .map(([k, v]) => (campos[k] ?? k) + ' · ' + resumo(v)).join('\n');
+  }
+  return String(valor);
+}
 
 interface Props {
   auth: AuthActions;
@@ -31,6 +55,7 @@ export function TabConta({
   const [modo, setModo] = useState<'entrar' | 'criar'>('entrar');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const conflito = auth.conflito;
   const [erro, setErro] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -96,13 +121,27 @@ export function TabConta({
           <div className="card stack">
             <div className="row-between">
               <h3>Conectado</h3>
-              <span className={STATUS[auth.status].estilo}>{STATUS[auth.status].texto}</span>
+              <span role="status" className={STATUS[auth.status].estilo}>{STATUS[auth.status].texto}</span>
             </div>
             <div className="row-between">
               <span className="muted small">Email</span>
               <span className="bold small">{auth.user.email}</span>
             </div>
-            {auth.erroSync && <div className="notice">{auth.erroSync}</div>}
+            {auth.erroSync && <div role="alert" className="notice">{auth.erroSync}</div>}
+            {conflito && (
+              <section className="stack conflito">
+                <h3>{conflito.grupo} · {Object.hasOwn(campos, conflito.chave) ? campos[conflito.chave] : conflito.chave}</h3>
+                {(['local', 'remoto'] as const).map(lado => (
+                  <div key={lado}>
+                    <pre tabIndex={0}>{resumo(conflito[lado])}</pre>
+                    <button className="btn btn-secondary" type="button"
+                      onClick={() => auth.resolverConflito(lado)}>
+                      {lado === 'local' ? 'Usar versão deste aparelho' : 'Usar versão da conta'}
+                    </button>
+                  </div>
+                ))}
+              </section>
+            )}
             <div className="row" style={{ marginTop: 6 }}>
               <button
                 className="btn btn-secondary grow"
@@ -121,8 +160,7 @@ export function TabConta({
           <div className="card">
             <h3>Como seus dados ficam</h3>
             <p className="muted small" style={{ marginTop: 8, lineHeight: 1.55 }}>
-              Ao entrar, o que já estava neste dispositivo foi mesclado com a sua conta — nada foi
-              apagado. Cada alteração é sincronizada automaticamente; sem internet, o app continua
+              Confira acima se a sincronização foi concluída. Cada alteração é sincronizada automaticamente; sem internet, o app continua
               funcionando e envia as mudanças quando a conexão voltar. Sair não apaga os dados locais.
               No banco, cada pessoa acessa somente os próprios registros.
             </p>
@@ -138,6 +176,7 @@ export function TabConta({
           <div className="row" style={{ gap: 6 }}>
             <button
               type="button"
+              aria-pressed={modo === 'entrar'}
               className={`chip ${modo === 'entrar' ? 'active' : ''}`}
               onClick={() => { setModo('entrar'); setErro(''); setMensagem(''); }}
             >
@@ -145,6 +184,7 @@ export function TabConta({
             </button>
             <button
               type="button"
+              aria-pressed={modo === 'criar'}
               className={`chip ${modo === 'criar' ? 'active' : ''}`}
               onClick={() => { setModo('criar'); setErro(''); setMensagem(''); }}
             >
@@ -152,7 +192,7 @@ export function TabConta({
             </button>
           </div>
 
-          <form onSubmit={(e) => void enviar(e)} className="stack">
+          <form onSubmit={(e) => void enviar(e)} className="stack" noValidate>
             <div className="field">
               <label htmlFor="auth-email">Email</label>
               <input
@@ -178,8 +218,8 @@ export function TabConta({
                 minLength={6}
               />
             </div>
-            {erro && <div className="notice">{erro}</div>}
-            {mensagem && <div className="notice info">{mensagem}</div>}
+            {erro && <div role="alert" className="notice">{erro}</div>}
+            {mensagem && <div role="status" className="notice info">{mensagem}</div>}
             <button className="btn btn-block" type="submit" disabled={enviando}>
               {enviando
                 ? 'Aguarde…'
@@ -200,6 +240,7 @@ export function TabConta({
         <button
           className="btn btn-secondary btn-block"
           type="button"
+          disabled={auth.sincronizando || !!conflito}
           onClick={onPular}
           style={{ marginTop: 12 }}
         >

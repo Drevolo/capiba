@@ -135,4 +135,90 @@ describe('mesclagem de estado local e remoto', () => {
     expect(mesclado.hydration).toEqual([{ date: '2026-12-25', ml: 1750 }]);
     expect(mesclado.measurements).toEqual([{ id: 'm2', date: '2026-12-25', peso_kg: 69.5 }]);
   });
+
+  it('propaga exclusões locais quando a base confirma que o remoto não mudou', () => {
+    const base: AppState = {
+      ...estadoInicial(),
+      meals: [refeicao('r1', '2026-12-25', [item('i1', 89), item('i2', 100)])],
+      workouts: [
+        {
+          id: 'w1',
+          date: '2026-12-25',
+          tipoId: 'caminhada',
+          nome: 'Caminhada',
+          intensidade: 'moderada',
+          duracaoMin: 30,
+          kcal: 123,
+        },
+      ],
+      favoritos: ['banana_prata', 'maca'],
+    };
+    const local: AppState = {
+      ...base,
+      atualizadoEm: '2026-12-25T12:01:00.000Z',
+      meals: [refeicao('r1', '2026-12-25', [item('i1', 89)])],
+      workouts: [],
+      favoritos: ['banana_prata'],
+    };
+    const remoto: AppState = { ...base, atualizadoEm: '2026-12-25T11:00:00.000Z' };
+
+    const mesclado = mesclarEstados(local, remoto, base);
+    expect(mesclado.meals[0].items.map((i) => i.id)).toEqual(['i1']);
+    expect(mesclado.workouts).toHaveLength(0);
+    expect(mesclado.favoritos).toEqual(['banana_prata']);
+  });
+
+  it('preserva alterações concorrentes em registros diferentes e resolve perfil pelo timestamp', () => {
+    const base: AppState = { ...estadoInicial(), atualizadoEm: '2026-12-25T10:00:00.000Z', profile: perfil };
+    const local: AppState = {
+      ...base,
+      atualizadoEm: '2026-12-25T11:00:00.000Z',
+      profile: { ...perfil, objetivo: 'gain' },
+      hydration: [{ date: '2026-12-25', ml: 500 }],
+    };
+    const remoto: AppState = {
+      ...base,
+      atualizadoEm: '2026-12-25T12:00:00.000Z',
+      profile: { ...perfil, objetivo: 'maintain' },
+      workouts: [
+        {
+          id: 'w1',
+          date: '2026-12-25',
+          tipoId: 'caminhada',
+          nome: 'Caminhada',
+          intensidade: 'moderada',
+          duracaoMin: 30,
+          kcal: 123,
+        },
+      ],
+    };
+
+    const mesclado = mesclarEstados(local, remoto, base);
+    expect(mesclado.profile?.objetivo).toBe('maintain');
+    expect(mesclado.hydration).toEqual([{ date: '2026-12-25', ml: 500 }]);
+    expect(mesclado.workouts).toHaveLength(1);
+    expect(mesclado.atualizadoEm).toBe('2026-12-25T12:00:00.000Z');
+  });
+});
+
+
+it('preserva o alimento novo quando o outro dispositivo excluiu o último item', () => {
+  const meal = refeicao('m', '2026-12-25', [item('i', 10)]);
+  const base = { ...estadoInicial(), meals: [meal] };
+  const remoto = { ...base, meals: [{ ...meal, items: [...meal.items, item('novo', 20)] }] };
+  expect(mesclarEstados(estadoInicial(), remoto, base).meals[0].items).toEqual([item('novo', 20)]);
+  expect(mesclarEstados(base, estadoInicial(), base).meals).toEqual([]);
+});
+
+it('combina campos diferentes do perfil sem depender do horário de outra edição', () => {
+  const base = { ...estadoInicial(), profile: perfil };
+  const local = { ...base, profile: { ...perfil, nome: 'Gabriel' } };
+  const remoto = { ...base, profile: { ...perfil, metaAguaMl: 1500 } };
+  expect(mesclarEstados(local, remoto, base).profile).toEqual({ ...perfil, nome: 'Gabriel', metaAguaMl: 1500 });
+});
+
+it('não confunde a ordem das chaves do jsonb com uma edição', () => {
+  const base = { ...estadoInicial(), hydration: [{ date: '2026-12-25', ml: 500 }] };
+  const remoto = { ...base, hydration: [{ ml: 500, date: '2026-12-25' }] };
+  expect(mesclarEstados(estadoInicial(), remoto, base).hydration).toEqual([]);
 });

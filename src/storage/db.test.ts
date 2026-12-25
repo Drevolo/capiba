@@ -2,9 +2,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   VERSAO_ESTADO,
+  carregarBaseSincronizacao,
   carregarEstado,
+  carregarEstadoComAviso,
   exportarEstado,
   importarEstado,
+  limparBaseSincronizacao,
+  salvarBaseSincronizacao,
   salvarEstado,
 } from './db';
 
@@ -129,4 +133,40 @@ describe('migração e persistência', () => {
 
     expect(carregarEstado().favoritos).toEqual(['banana_prata']);
   });
+
+  it('rejeita datas inexistentes e timestamps inválidos na importação', () => {
+    expect(() => importarEstado('{"version":2,"meals":[{"id":"m","date":"2026-02-31","tipo":"almoco","items":[]}]}')).toThrow(
+      /data válida/,
+    );
+    expect(() => importarEstado('{"version":2,"atualizadoEm":"ontology","meals":[]}')).toThrow(
+      /atualizadoEm/,
+    );
+  });
+
+  it('sinaliza estado corrompido e preserva cópia antes de reiniciar', () => {
+    localStorage.setItem('capiba.state.v1', '{"version":2,"meals":"invalido"}');
+
+    const resultado = carregarEstadoComAviso();
+    expect(resultado.corrompido).toBe(true);
+    expect(resultado.state.meals).toEqual([]);
+    expect(localStorage.getItem('capiba.estado.corrompido.v1')).toBe('{"version":2,"meals":"invalido"}');
+  });
+
+  it('guarda a base de sincronização apenas para o usuário da conta ativa', () => {
+    const estado = { ...carregarEstado(), favoritos: ['banana_prata'] };
+    salvarBaseSincronizacao('user-a', estado);
+
+    expect(carregarBaseSincronizacao('user-a')?.favoritos).toEqual(['banana_prata']);
+    expect(carregarBaseSincronizacao('user-b')).toBeNull();
+
+    limparBaseSincronizacao();
+    expect(carregarBaseSincronizacao('user-a')).toBeNull();
+  });
+});
+
+
+it('impede importar um backup vazio ou com registros duplicados', () => {
+  expect(() => importarEstado('{}')).toThrow(/incompleto/);
+  const h = { date: '2026-12-25', ml: 250 };
+  expect(() => importarEstado(JSON.stringify({ ...carregarEstado(), hydration: [h, h] }))).toThrow(/duplicado/);
 });

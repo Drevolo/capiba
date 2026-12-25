@@ -38,9 +38,27 @@ export default function App() {
   });
   const [edicao, setEdicao] = useState<{ mealId: string; item: MealItem } | null>(null);
 
+  const avisos = (
+    <>
+      {actions.estadoCorrompido && (
+        <div role="alert" className="notice">
+          Não foi possível ler o diário local. Antes de registrar novos dados, recupere seu
+          backup JSON em Capiba → Seus dados. Se possível, o app guarda uma cópia em
+          <code> capiba.estado.corrompido.v1</code>.
+        </div>
+      )}
+      {actions.erroPersistencia && (
+        <div role="alert" className="notice">
+          Falha ao salvar neste navegador. Exporte um backup na aba Capiba antes de sair.
+        </div>
+      )}
+    </>
+  );
+
   if (!state.profile?.onboarded) {
     return (
       <div className="app-shell">
+        {avisos}
         <Onboarding onConcluir={actions.salvarPerfil} auth={auth} />
       </div>
     );
@@ -52,8 +70,7 @@ export default function App() {
   const foodEdicao = edicao ? FOODS_BY_ID.get(edicao.item.foodId) : undefined;
 
   function abrirRegistrar(tipo?: TipoRefeicao) {
-    setPedidoRegistro((p) => ({ seq: p.seq + 1, tipo: tipo ?? p.tipo, data: hojeISO() }));
-    setDataSelecionada(hojeISO());
+    setPedidoRegistro((p) => ({ seq: p.seq + 1, tipo: tipo ?? p.tipo, data: dataSelecionada }));
     setAba('registrar');
   }
 
@@ -76,10 +93,13 @@ export default function App() {
   return (
     <div className="app-shell">
       <main className="main">
-        {actions.erroPersistencia && (
-          <div className="notice" style={{ marginBottom: 12 }}>
-            Não foi possível salvar neste navegador (modo privado ou armazenamento cheio). Exporte
-            seu backup na aba Capiba.
+        {avisos}
+        {auth.status === 'erro' && aba !== 'conta' && (
+          <div role="alert" className="notice">
+            <p>Sincronização interrompida. {auth.erroSync}</p>
+            <button className="btn btn-secondary" type="button" onClick={() => setAba('conta')}>
+              Revisar sincronização
+            </button>
           </div>
         )}
 
@@ -95,6 +115,7 @@ export default function App() {
             onIrParaCapiba={() => setAba('capiba')}
             onIrParaTreino={() => setAba('treino')}
             onComerDeVolta={comerDeVolta}
+            sincronizado={Boolean(auth.user)}
           />
         )}
 

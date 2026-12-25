@@ -2,13 +2,30 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import type { AppState } from '../types';
 import { ehSessaoExpirada, mensagemErroAuth, supabase } from '../services/supabase';
-import { carregarEstadoRemoto, mesclarEstados, salvarEstadoRemoto } from '../services/sync';
+import { carregarEstadoRemoto, iguais, mesclarEstados, salvarEstadoRemoto } from '../services/sync';
+import {
+  vincularDiario,
+  importarEstado,
+  salvarEstado,
+  carregarBaseSincronizacao,
+  salvarBaseSincronizacao,
+} from '../storage/db';
 
 export type StatusSync = 'desligada' | 'sincronizado' | 'sincronizando' | 'pendente' | 'erro';
 
 export interface ResultadoAuth {
   ok: boolean;
   mensagem?: string;
+}
+
+function ehConflito(erro: unknown): boolean {
+  const msg =
+    erro instanceof Error
+      ? erro.message
+      : erro && typeof erro === 'object' && 'message' in erro && typeof erro.message === 'string'
+        ? erro.message
+        : String(erro);
+  return /CONFLITO_SINCRONIZACAO/i.test(msg);
 }
 
 /** Sessão + sincronização híbrida: convidado offline ou conta no Supabase. */
@@ -21,8 +38,15 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
   const stateRef = useRef(state);
   stateRef.current = state;
   const ultimoSalvoRef = useRef('');
-  const aplicandoRemotoRef = useRef(false);
   const contaAtivaRef = useRef<string | null>(null);
+  const geracao = useRef(0);
+  const ocupado = useRef(false);
+  const repetir = useRef(false);
+  type Escolha = 'local' | 'remoto';
+  const escolhas = useRef(new Map<string, Escolha>());
+  const [conflito, setConflito] = useState<{
+    id: string; grupo: string; chave: string; local: unknown; remoto: unknown;
+  } | null>(null);
 
   const encerrarSessaoExpirada = useCallback((erro: unknown): boolean => {
     if (!ehSessaoExpirada(erro)) return false;
@@ -31,54 +55,90 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
     return true;
   }, []);
 
-  const sincronizarAgora = useCallback(async (estado?: AppState) => {
-    if (!supabase || !contaAtivaRef.current) return;
-    const alvo = estado ?? stateRef.current;
-    if (!navigator.onLine) {
-      setStatus('pendente');
-      return;
-    }
-    setSincronizando(true);
-    setStatus('sincronizando');
-    try {
-      await salvarEstadoRemoto(supabase, alvo);
-      ultimoSalvoRef.current = JSON.stringify(alvo);
-      setErroSync('');
-      setStatus('sincronizado');
-    } catch (e) {
-      if (encerrarSessaoExpirada(e)) return;
-      setErroSync(mensagemErroAuth(e));
-      setStatus(navigator.onLine ? 'erro' : 'pendente');
-    } finally {
-      setSincronizando(false);
-    }
-  }, [encerrarSessaoExpirada]);
+  /**
+   * Ciclo único de sincronização (login, edição, botão manual e reconexão):
+   * baixa o remoto, mescla de três vias com a última base conhecida e grava de forma atômica.
+   * Nunca sobrescreve o banco às cegas, mesmo quando outro dispositivo editou antes.
+   */
+  const sincronizar = useCallback(
+    async (forcar = false): Promise<void> => {
+      const userId = contaAtivaRef.current;
+      const ciclo = geracao.current;
+      if (!supabase || !userId) return;
+      if (ocupado.current) {
+        repetir.current = true;
+        return;
+      }
+      if (!forcar && JSON.stringify(stateRef.current) === ultimoSalvoRef.current) return;
+      if (!navigator.onLine) {
+        setStatus('pendente');
+        return;
+      }
 
-  /** Baixa o estado da conta, mescla com o local e grava o resultado. */
-  const carregarEMesclar = useCallback(
-    async (aindaAtivo: () => boolean = () => true) => {
-      if (!supabase || !contaAtivaRef.current) return;
+      ocupado.current = true;
       setSincronizando(true);
       setStatus('sincronizando');
+      setErroSync('');
+      setConflito(null);
       try {
-        const remoto = await carregarEstadoRemoto(supabase);
-        if (!aindaAtivo()) return;
-        const mesclado = mesclarEstados(stateRef.current, remoto);
-        aplicandoRemotoRef.current = true;
-        substituirEstado(mesclado);
-        ultimoSalvoRef.current = JSON.stringify(mesclado);
-        await salvarEstadoRemoto(supabase, mesclado);
-        if (!aindaAtivo()) return;
-        setErroSync('');
-        setStatus('sincronizado');
+        vincularDiario(userId);
+        for (let tentativa = 0; tentativa < 3; tentativa++) {
+          try {
+            const base = carregarBaseSincronizacao(userId);
+            const leitura = await carregarEstadoRemoto(supabase);
+            if (geracao.current !== ciclo) return;
+            const remoto = leitura?.estado ?? null;
+            const local = stateRef.current;
+            const combinado = mesclarEstados(local, remoto, base, (grupo, chave, l, r) => {
+              const id = JSON.stringify([grupo, chave, l, r]);
+              const escolha = escolhas.current.get(id);
+              if (escolha) return escolha;
+              setConflito({ id, grupo, chave, local: l, remoto: r });
+              throw new Error('Escolha qual versão manter para continuar a sincronização.');
+            });
+            // Verifica o estado inteiro antes de substituir dados no servidor.
+            const mesclado = importarEstado(JSON.stringify(combinado));
+            const confirmado = remoto && iguais(mesclado, remoto)
+              ? remoto
+              : await salvarEstadoRemoto(supabase, mesclado, leitura?.revisao ?? null);
+            if (geracao.current !== ciclo) return;
+
+            const atual = stateRef.current;
+            const proximo = atual === local ? confirmado
+              : mesclarEstados(atual, confirmado, local, () => 'local');
+            // A base nunca deve avançar além do diário que sobrevive à recarga.
+            if (!salvarEstado(proximo)) throw new Error('Não foi possível salvar o diário neste aparelho.');
+            salvarBaseSincronizacao(userId, confirmado);
+            ultimoSalvoRef.current = JSON.stringify(confirmado);
+            escolhas.current.clear();
+            if (!iguais(proximo, atual)) {
+              stateRef.current = proximo;
+              substituirEstado(proximo);
+            } else if (iguais(proximo, confirmado)) {
+              ultimoSalvoRef.current = JSON.stringify(atual);
+            }
+            repetir.current = !iguais(proximo, confirmado);
+            setStatus(repetir.current ? 'pendente' : 'sincronizado');
+            return;
+          } catch (e) {
+            if (geracao.current !== ciclo) return;
+            if (tentativa < 2 && ehConflito(e)) continue;
+            throw e;
+          }
+        }
       } catch (e) {
-        if (!aindaAtivo()) return;
-        if (encerrarSessaoExpirada(e)) return;
+        if (geracao.current !== ciclo || encerrarSessaoExpirada(e)) return;
         setErroSync(mensagemErroAuth(e));
-        setStatus('pendente');
+        setStatus(navigator.onLine ? 'erro' : 'pendente');
       } finally {
-        aplicandoRemotoRef.current = false;
-        if (aindaAtivo()) setSincronizando(false);
+        if (geracao.current === ciclo) {
+          ocupado.current = false;
+          setSincronizando(false);
+          if (repetir.current) {
+            repetir.current = false;
+            void sincronizar(true);
+          }
+        }
       }
     },
     [substituirEstado, encerrarSessaoExpirada],
@@ -99,48 +159,47 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
     };
   }, []);
 
-  // Ao entrar: mescla dados locais + remotos sem perder nada e sobe o resultado.
+  const userId = user?.id;
   useEffect(() => {
-    if (!supabase || !user) {
-      contaAtivaRef.current = null;
-      ultimoSalvoRef.current = '';
-      setStatus('desligada');
-      return;
-    }
-    let ativo = true;
-    contaAtivaRef.current = user.id;
-    void carregarEMesclar(() => ativo);
+    contaAtivaRef.current = userId ?? null;
+    ultimoSalvoRef.current = '';
+    escolhas.current.clear();
+    setConflito(null);
+    setErroSync('');
+    setSincronizando(false);
+    if (userId) void sincronizar(true);
+    else setStatus('desligada');
     return () => {
-      ativo = false;
+      geracao.current++;
+      contaAtivaRef.current = null;
+      ocupado.current = repetir.current = false;
     };
-  }, [user, carregarEMesclar]);
+  }, [userId, sincronizar]);
 
-  // Qualquer alteração no estado local é enviada após um pequeno debounce.
+  // Qualquer alteração local é enviada após um pequeno debounce (sempre passando pelo merge).
   useEffect(() => {
-    if (!supabase || !user || aplicandoRemotoRef.current) return;
+    if (!supabase || !user) return;
     const serializado = JSON.stringify(state);
     if (serializado === ultimoSalvoRef.current) return;
     if (!navigator.onLine) {
       setStatus('pendente');
       return;
     }
-    setStatus('sincronizando');
+    if (!ocupado.current) setStatus('pendente');
     const timer = window.setTimeout(() => {
-      void sincronizarAgora(state);
+      void sincronizar();
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [state, user, sincronizarAgora]);
+  }, [state, user, sincronizar]);
 
   useEffect(() => {
     function aoVoltarOnline() {
       if (!contaAtivaRef.current) return;
-      // Se a entrada aconteceu offline, mescla primeiro para não sobrescrever a conta.
-      if (ultimoSalvoRef.current) void sincronizarAgora();
-      else void carregarEMesclar();
+      void sincronizar(true);
     }
     window.addEventListener('online', aoVoltarOnline);
     return () => window.removeEventListener('online', aoVoltarOnline);
-  }, [sincronizarAgora, carregarEMesclar]);
+  }, [sincronizar]);
 
   const entrar = useCallback(async (email: string, senha: string): Promise<ResultadoAuth> => {
     if (!supabase) return { ok: false, mensagem: 'Sincronização não está configurada neste build.' };
@@ -169,6 +228,8 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
 
   const sair = useCallback(async () => {
     if (!supabase) return;
+    contaAtivaRef.current = null;
+    geracao.current++;
     await supabase.auth.signOut();
     setUser(null);
     setStatus('desligada');
@@ -183,7 +244,13 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
     entrar,
     cadastrar,
     sair,
-    sincronizarAgora,
+    conflito,
+    resolverConflito: (escolha: Escolha) => {
+      if (!conflito) return;
+      escolhas.current.set(conflito.id, escolha);
+      void sincronizar(true);
+    },
+    sincronizarAgora: () => sincronizar(true),
   };
 }
 

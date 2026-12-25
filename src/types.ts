@@ -158,6 +158,8 @@ export interface CorrectionRecord {
 
 export interface AppState {
   version: number;
+  /** ISO UTC da última alteração local; usado para resolver conflitos na sincronização. */
+  atualizadoEm: string;
   profile: UserProfile | null;
   meals: Meal[];
   measurements: Measurement[];

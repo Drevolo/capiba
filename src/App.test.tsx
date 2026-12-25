@@ -115,4 +115,58 @@ describe('fluxo principal do Capiba', () => {
     expect(screen.getByRole('heading', { name: 'Entrar no Capiba' })).toBeTruthy();
     expect(screen.getByText('Conta não configurada neste build')).toBeTruthy();
   });
+
+  it('valida peso desejado no onboarding antes de gravar o perfil', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.clear(screen.getByLabelText('Peso que você busca (kg)'));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByText('Informe um peso desejado entre 25 e 300 kg.')).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem('capiba.state.v1') ?? '{}').profile ?? null).toBeNull();
+
+    await user.type(screen.getByLabelText('Peso que você busca (kg)'), '500');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByText('Informe um peso desejado entre 25 e 300 kg.')).toBeTruthy();
+  });
+
+  it('fecha o modal de registro com Esc e devolve o foco', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await concluirOnboarding(user);
+
+    const abrir = screen.getByRole('button', { name: /Registrar refeição/ });
+    await user.click(abrir);
+    await user.type(screen.getByLabelText('Buscar alimento'), 'Banana');
+    await user.click(screen.getByRole('button', { name: /Banana prata/ }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.getAttribute('aria-label')).toBe('Registrar alimento');
+
+    await user.clear(screen.getByLabelText('Data'));
+    expect(within(dialog).getByRole('alert')).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: /Adicionar|Salvar|Registrar alimento/ }).hasAttribute('disabled')).toBe(true);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Banana prata/ }));
+  });
+});
+
+
+it('mostra aviso antes da configuração sem sobrescrever o diário ilegível', () => {
+  localStorage.setItem('capiba.state.v1', '{erro');
+  render(<App />);
+  expect(screen.getByRole('alert').textContent).toContain('diário local');
+  expect(localStorage.getItem('capiba.state.v1')).toBe('{erro');
+});
+
+it('rejeita idade fracionária na configuração', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole('button', { name: 'Continuar' }));
+  const idade = screen.getByLabelText('Idade');
+  await user.clear(idade);
+  await user.type(idade, '18.5');
+  await user.click(screen.getByRole('button', { name: 'Continuar' }));
+  expect(screen.getByRole('alert').textContent).toContain('idade inteira');
 });

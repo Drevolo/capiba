@@ -18,9 +18,12 @@ describe('mensagens de erro de autenticação', () => {
     expect(mensagemErroAuth(new Error('JWT expired'))).toContain('sessão expirou');
   });
 
-  it('reconhece sessão expirada para forçar novo login', () => {
+  it('reconhece sessão expirada para forçar novo login sem falsos positivos', () => {
     expect(ehSessaoExpirada(new Error('JWT expired'))).toBe(true);
+    expect(ehSessaoExpirada({ message: 'Auth session missing!' })).toBe(true);
     expect(ehSessaoExpirada(new Error('Invalid login credentials'))).toBe(false);
+    expect(ehSessaoExpirada(new Error('Código do alimento 401 não encontrado'))).toBe(false);
+    expect(mensagemErroAuth({ message: 'Invalid login credentials' })).toContain('Email ou senha');
   });
 });
 

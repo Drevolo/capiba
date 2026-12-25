@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Food, Nutrients } from '../types';
+import { Modal } from './Modal';
 import {
   ZERO_NUTRIENTS,
   arredondarNutrientes,
@@ -17,6 +18,7 @@ interface Props {
   unidadeInicial?: string;
   /** Quando true, renderiza apenas o conteúdo (para embutir noutro modal). */
   inline?: boolean;
+  bloqueado?: boolean;
   onSalvar: (dados: {
     quantidade: number;
     unidade: string;
@@ -35,6 +37,7 @@ export function ItemEditor({
   quantidadeInicial = 100,
   unidadeInicial,
   inline = false,
+  bloqueado = false,
   onSalvar,
   onCancelar,
 }: Props) {
@@ -49,10 +52,15 @@ export function ItemEditor({
     }
     try {
       const quantidadeBase = resolverQuantidadeBase(food, q, unidade);
+      const nutrients = calcularNutrientes(food, q, unidade);
+      if (q < 0.001 || quantidadeBase < 0.001 || q > 100000 || quantidadeBase > 100000 ||
+          Object.values(nutrients).some(valor => !Number.isFinite(valor) || valor > 100000)) {
+        throw new Error('Quantidade fora dos limites do diário. Revise a porção e a unidade.');
+      }
       return {
         quantidade: q,
         quantidadeBase,
-        nutrients: calcularNutrientes(food, q, unidade),
+        nutrients,
         erro: '',
       };
     } catch (e) {
@@ -111,7 +119,7 @@ export function ItemEditor({
               step="any"
               value={quantidadeTexto}
               onChange={(e) => setQuantidadeTexto(e.target.value)}
-              autoFocus
+              data-foco-inicial
             />
           </div>
 
@@ -208,7 +216,7 @@ export function ItemEditor({
           <button
             className="btn grow"
             type="button"
-            disabled={resultado.quantidade <= 0 || !!resultado.erro}
+            disabled={bloqueado || resultado.quantidade <= 0 || !!resultado.erro}
             onClick={() =>
               onSalvar({
                 quantidade: resultado.quantidade,
@@ -227,8 +235,8 @@ export function ItemEditor({
   if (inline) return conteudo;
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Editar ${food.nome}`}>
-      <div className="modal stack">{conteudo}</div>
-    </div>
+    <Modal label={`Editar ${food.nome}`} onFechar={onCancelar}>
+      {conteudo}
+    </Modal>
   );
 }

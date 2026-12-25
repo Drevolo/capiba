@@ -10,7 +10,7 @@ Row Level Security (RLS).
 2. Em **Authentication → Providers → Email**, deixe Email habilitado. Para testar sem confirmar
    email, desative *Confirm email* em *Auth → Settings* (ou configure o SMTP para produção).
 3. Em **SQL Editor**, rode o conteúdo de `supabase/schema.sql`. Ele cria as 8 tabelas, índices,
-   políticas RLS e as funções `capiba_load_state()` / `capiba_save_state(jsonb)`.
+   políticas RLS e as funções `capiba_load_state()` / `capiba_save_state(jsonb, timestamptz)`.
 4. Em **Project Settings → API**, copie `Project URL` e `anon public key`.
 5. No repositório, crie `.env.local` (não versionado):
 
@@ -25,21 +25,25 @@ VITE_SUPABASE_ANON_KEY=sua-anon-public-key
    RLS. Sem elas, o app continua funcionando como convidado e a tela de conta informa que a
    sincronização não está configurada.
 
-## Como a sincronização funciona
+## Atualização e sincronização
 
-- **Convidado**: dados só neste dispositivo, sem alteração de comportamento da v1.
-- **Entrar / Criar conta**: o estado local é **mesclado** com o estado da conta (união por id/data;
-  em conflito, o dado local prevalece) e enviado ao banco em uma única transação. Nada é perdido.
-- **Uso logado**: cada alteração no app dispara um salvamento automático debounced (~1,5 s) via
-  `capiba_save_state`. Sem internet, o app continua funcionando offline e mostra *alterações
-  pendentes*; ao voltar a conexão, sincroniza automaticamente.
-- **Sair**: encerra a sessão e mantém os dados no dispositivo; nada é apagado.
-- **Sessão sem persistência**: `persistSession: false` e `autoRefreshToken: false` no cliente;
-  nenhum token fica em `localStorage`/`sessionStorage`. Abrir ou recarregar o app pede login
-  novamente, e tokens antigos (`sb-*-auth-token`) são removidos na inicialização.
-- **Segurança**: todas as tabelas têm RLS (`user_id = auth.uid()`); as funções de sincronização
-  exigem sessão autenticada e operam somente sobre `auth.uid()`. A chave `anon` é pública por
-  design — a proteção é o RLS, não o segredo da chave.
+Faça um backup do banco e dos diários com alterações pendentes. Aplique o arquivo completo
+`supabase/schema.sql` pelo SQL Editor em homologação e depois no banco de destino antes
+de publicar a nova interface. O arquivo roda em uma transação e pode ser reaplicado.
+A mudança de assinatura exige atualização coordenada dos clientes. Recarregue as abas antigas.
+
+- O cliente lê a conta no login, na reconexão, no comando manual e após alterações locais.
+- `revisaoServidor` é a versão de gravação. O cliente devolve o valor original com os
+  microssegundos. Somente a primeira gravação admite uma revisão nula. A função serializa
+  gravações da mesma conta. Uma revisão desatualizada provoca nova leitura, até três tentativas.
+- O navegador guarda o último estado confirmado em `capiba.sync-base.v1`. Com essa base,
+  a mesclagem diferencia remoções de inclusões. Sem base, preserva registros dos dois lados.
+  Conflitos no mesmo campo do perfil ou no mesmo registro aguardam escolha na tela da conta.
+- Sair preserva o diário e o vínculo local com a conta. O login fica na memória da aba.
+  Para outro usuário, use outro perfil do navegador. O histórico local permanece visível ao sair.
+- As tabelas têm RLS e acesso direto revogado para os papéis da aplicação. As funções
+  `security definer` usam caminhos de busca vazios, nomes qualificados e `auth.uid()`.
+  O cliente usa somente a chave pública. Nunca inclua uma chave administrativa no build.
 
 ## Modelo de dados
 

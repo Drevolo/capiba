@@ -39,6 +39,10 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
   function aplicarAjuste() {
     const kcal = Number(kcalOverride.replace(',', '.'));
     const prot = Number(protOverride.replace(',', '.'));
+    if (kcalOverride.trim() && (!Number.isFinite(kcal) || kcal < 1 || kcal > 20000))
+      return setAviso('Informe uma meta entre 1 e 20.000 kcal.');
+    if (protOverride.trim() && (!Number.isFinite(prot) || prot < 1 || prot > 2000))
+      return setAviso('Informe uma meta de proteína entre 1 e 2.000 g.');
     const piso = PISOS_CALORICOS[profile.sexo];
     const overrides: typeof profile.metaOverride = {};
     if (kcalOverride.trim() && Number.isFinite(kcal)) {
@@ -67,10 +71,10 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
 
   async function importarArquivo(file: File | undefined) {
     if (!file) return;
-    const temDados = state.meals.length > 0 || state.workouts.length > 0 || state.measurements.length > 1;
+    const temDados = !!state.profile || !!auth.user;
     const ok = temDados
       ? window.confirm(
-          'Importar substitui todos os dados atuais deste dispositivo. Exporte um backup antes se quiser guardar o estado atual. Continuar?',
+          'Importar substitui o diário local e pode alterar os dados da conta ao sincronizar. Exporte um backup antes se quiser guardar o estado atual. Continuar?',
         )
       : true;
     if (!ok) return;
@@ -92,7 +96,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
       </div>
 
       {aviso && (
-        <div className="notice info" style={{ marginBottom: 12 }}>
+        <div role="status" className="notice info" style={{ marginBottom: 12 }}>
           {aviso}
         </div>
       )}
@@ -132,6 +136,8 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
             <button
               key={o.id}
               className={`grade-btn ${profile.objetivo === o.id ? 'active' : ''}`}
+              aria-pressed={profile.objetivo === o.id}
+              disabled={(profile.idade < 18 || profile.riscoFlags.length > 0) && o.id !== 'light'}
               onClick={() => trocarObjetivo(o.id)}
               type="button"
             >
@@ -213,7 +219,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
             step="100"
             value={profile.metaAguaMl}
             onChange={(e) =>
-              actions.atualizarPerfil({ metaAguaMl: Math.max(0, Number(e.target.value) || 0) })
+              actions.atualizarPerfil({ metaAguaMl: Math.min(10000, Math.max(0, Number(e.target.value) || 0)) })
             }
           />
         </div>
@@ -238,7 +244,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
                 value={profile.metaMinutosSemana}
                 onChange={(e) =>
                   actions.atualizarPerfil({
-                    metaMinutosSemana: Math.max(0, Math.round(Number(e.target.value) || 0)),
+                    metaMinutosSemana: Math.min(10000, Math.max(0, Math.round(Number(e.target.value) || 0))),
                   })
                 }
               />
@@ -308,7 +314,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
             onClick={() => {
               if (
                 window.confirm(
-                  'Apagar todos os dados e refazer o onboarding? Exporte um backup antes — esta ação não pode ser desfeita.',
+                  'Apagar o diário e refazer a configuração? As exclusões podem ser sincronizadas com a conta. Exporte um backup antes — esta ação não pode ser desfeita.',
                 )
               ) {
                 actions.resetar();
@@ -324,7 +330,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
       <div className="card" style={{ marginTop: 12 }}>
         <h3>Sobre o Capiba</h3>
         <p className="muted small" style={{ marginTop: 6, lineHeight: 1.5 }}>
-          Capiba v1: catálogo local de 50 alimentos e 20 atividades, com cálculo proporcional
+          Capiba v1.1: catálogo local de 50 alimentos e 20 atividades, com cálculo proporcional
           exato por 100 g / 100 ml e gasto estimado por MET. Valores nutricionais são de referência
           (TACO/USDA/IBGE) e servem para consciência alimentar — não substituem orientação de
           nutricionista ou médico.

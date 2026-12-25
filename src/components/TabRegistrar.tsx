@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AppState, Food, MealItem, TipoRefeicao } from '../types';
 import type { CapibaActions } from '../state/useCapiba';
 import { CATEGORIAS, buscarFoods, FOODS, FOODS_BY_ID } from '../data/catalog';
+import { hojeISO } from '../domain/dates';
 import { fmtKcal, fmtQuantidade } from '../domain/nutrition';
 import { ItemEditor } from './ItemEditor';
+import { Modal } from './Modal';
 
 const TIPOS: { id: TipoRefeicao; label: string }[] = [
   { id: 'cafe', label: 'Café' },
@@ -37,6 +39,7 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
   const [quantidadeSugestao, setQuantidadeSugestao] = useState<number | undefined>(undefined);
   const [tipo, setTipo] = useState<TipoRefeicao>(pedido.tipo);
   const [dataRegistro, setDataRegistro] = useState(pedido.data);
+  const dataInvalida = !dataRegistro || dataRegistro > hojeISO() || dataRegistro.length !== 10;
   const [aviso, setAviso] = useState('');
 
   // Sincroniza o tipo/data ao chegar pelo botão "+" de uma refeição do Hoje
@@ -60,7 +63,7 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
     quantidadeBase: number;
     nutrients: MealItem['nutrients'];
   }) {
-    if (!selecionado) return;
+    if (!selecionado || dataInvalida) return;
     const item: MealItem = {
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       foodId: selecionado.id,
@@ -146,7 +149,7 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
 
       <div className="row wrap" style={{ marginTop: 10 }}>
         <button
-          className={`chip ${soFavoritos ? 'active' : ''}`}
+          aria-pressed={soFavoritos} className={`chip ${soFavoritos ? 'active' : ''}`}
           onClick={() => setSoFavoritos(!soFavoritos)}
           type="button"
         >
@@ -155,7 +158,7 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
         {CATEGORIAS.map((c) => (
           <button
             key={c}
-            className={`chip ${categoria === c ? 'active' : ''}`}
+            aria-pressed={categoria === c} className={`chip ${categoria === c ? 'active' : ''}`}
             onClick={() => setCategoria(categoria === c ? null : c)}
             type="button"
           >
@@ -198,8 +201,7 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
       </div>
 
       {selecionado && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal stack">
+        <Modal label="Registrar alimento" onFechar={() => { setSelecionado(null); setQuantidadeSugestao(undefined); }}>
             <div className="card stack">
               <div className="field">
                 <label>Refeição</label>
@@ -207,7 +209,7 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
                   {TIPOS.map((t) => (
                     <button
                       key={t.id}
-                      className={`chip ${tipo === t.id ? 'active' : ''}`}
+                      aria-pressed={tipo === t.id} className={`chip ${tipo === t.id ? 'active' : ''}`}
                       onClick={() => setTipo(t.id)}
                       type="button"
                     >
@@ -219,12 +221,13 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
               <div className="field">
                 <label htmlFor="regData">Data</label>
                 <input
-                  id="regData"
+                  id="regData" required aria-invalid={dataInvalida}
                   type="date"
-                  max={new Date().toLocaleDateString('en-CA')}
+                  max={hojeISO()}
                   value={dataRegistro}
                   onChange={(e) => setDataRegistro(e.target.value)}
                 />
+                {dataInvalida && <small role="alert">Informe uma data até hoje.</small>}
               </div>
             </div>
 
@@ -232,11 +235,11 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
               food={selecionado}
               quantidadeInicial={quantidadeSugestao ?? 100}
               inline
+              bloqueado={dataInvalida}
               onSalvar={salvar}
               onCancelar={() => { setSelecionado(null); setQuantidadeSugestao(undefined); }}
             />
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -8,28 +8,32 @@
 -- funções capiba_load_state() e capiba_save_state(), que sempre usam auth.uid().
 -- Nenhuma tabela é legível ou gravável por outro usuário (RLS em todas elas).
 
+begin;
+
 create table if not exists public.capiba_user_settings (
   user_id uuid primary key references auth.users (id) on delete cascade,
   versao_estado integer not null default 2 check (versao_estado between 1 and 1000),
   profile jsonb,
   companion jsonb not null default '{"xp":0,"diasConsistentes":0,"conquistas":[]}'::jsonb,
   favoritos jsonb not null default '[]'::jsonb,
+  atualizado_em_cliente text,
   atualizado_em timestamptz not null default now()
 );
 
 create table if not exists public.capiba_meals (
-  id text primary key,
+  id text not null,
   user_id uuid not null references auth.users (id) on delete cascade,
   date date not null,
   tipo text not null check (tipo in ('cafe', 'almoco', 'lanche', 'jantar')),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint capiba_meals_usuario_id_pkey primary key (user_id, id)
 );
 create index if not exists capiba_meals_usuario_data_idx on public.capiba_meals (user_id, date);
 
 create table if not exists public.capiba_meal_items (
-  id text primary key,
+  id text not null,
   user_id uuid not null references auth.users (id) on delete cascade,
-  meal_id text not null references public.capiba_meals (id) on delete cascade,
+  meal_id text not null,
   ordem integer not null default 0,
   food_id text not null,
   nome text not null,
@@ -41,16 +45,20 @@ create table if not exists public.capiba_meal_items (
   nutrients jsonb not null,
   origem text not null default 'catalogo' check (origem in ('catalogo', 'ia')),
   confianca double precision,
-  editado boolean not null default false
+  editado boolean not null default false,
+  constraint capiba_meal_items_usuario_id_pkey primary key (user_id, id),
+  constraint capiba_meal_items_usuario_refeicao_fkey
+    foreign key (user_id, meal_id) references public.capiba_meals (user_id, id) on delete cascade
 );
 create index if not exists capiba_meal_items_usuario_idx on public.capiba_meal_items (user_id);
 create index if not exists capiba_meal_items_refeicao_idx on public.capiba_meal_items (meal_id, ordem);
 
 create table if not exists public.capiba_measurements (
-  id text primary key,
+  id text not null,
   user_id uuid not null references auth.users (id) on delete cascade,
   date date not null,
   peso_kg double precision not null check (peso_kg between 25 and 300),
+  constraint capiba_measurements_usuario_id_pkey primary key (user_id, id),
   unique (user_id, date)
 );
 create index if not exists capiba_measurements_usuario_data_idx on public.capiba_measurements (user_id, date);
@@ -63,7 +71,7 @@ create table if not exists public.capiba_hydration (
 );
 
 create table if not exists public.capiba_workouts (
-  id text primary key,
+  id text not null,
   user_id uuid not null references auth.users (id) on delete cascade,
   date date not null,
   tipo_id text not null,
@@ -73,21 +81,71 @@ create table if not exists public.capiba_workouts (
   distancia_km double precision,
   kcal double precision not null check (kcal >= 0),
   kcal_manual boolean not null default false,
-  observacoes text
+  observacoes text,
+  constraint capiba_workouts_usuario_id_pkey primary key (user_id, id)
 );
 create index if not exists capiba_workouts_usuario_data_idx on public.capiba_workouts (user_id, date);
 
 create table if not exists public.capiba_corrections (
-  id text primary key,
+  id text not null,
   user_id uuid not null references auth.users (id) on delete cascade,
   created_at timestamptz not null default now(),
   foto_uri text,
   alimento_previsto_id text,
   alimento_correto_id text not null,
   quantidade_base double precision not null check (quantidade_base >= 0),
-  confianca double precision
+  confianca double precision,
+  constraint capiba_corrections_usuario_id_pkey primary key (user_id, id)
 );
 create index if not exists capiba_corrections_usuario_idx on public.capiba_corrections (user_id, created_at);
+
+-- Migração idempotente para bancos criados antes do modelo de chaves por usuário.
+alter table public.capiba_user_settings add column if not exists atualizado_em_cliente text;
+
+do $$
+begin
+  if exists (select 1 from pg_constraint where conname = 'capiba_meal_items_meal_id_fkey') then
+    alter table public.capiba_meal_items drop constraint capiba_meal_items_meal_id_fkey;
+  end if;
+  if exists (select 1 from pg_constraint where conname = 'capiba_meal_items_pkey') then
+    alter table public.capiba_meal_items drop constraint capiba_meal_items_pkey;
+  end if;
+  if exists (select 1 from pg_constraint where conname = 'capiba_meals_pkey') then
+    alter table public.capiba_meals drop constraint capiba_meals_pkey;
+  end if;
+  if exists (select 1 from pg_constraint where conname = 'capiba_measurements_pkey') then
+    alter table public.capiba_measurements drop constraint capiba_measurements_pkey;
+  end if;
+  if exists (select 1 from pg_constraint where conname = 'capiba_workouts_pkey') then
+    alter table public.capiba_workouts drop constraint capiba_workouts_pkey;
+  end if;
+  if exists (select 1 from pg_constraint where conname = 'capiba_corrections_pkey') then
+    alter table public.capiba_corrections drop constraint capiba_corrections_pkey;
+  end if;
+end $$;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'capiba_meals_usuario_id_pkey') then
+    alter table public.capiba_meals add constraint capiba_meals_usuario_id_pkey primary key (user_id, id);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'capiba_meal_items_usuario_id_pkey') then
+    alter table public.capiba_meal_items add constraint capiba_meal_items_usuario_id_pkey primary key (user_id, id);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'capiba_meal_items_usuario_refeicao_fkey') then
+    alter table public.capiba_meal_items add constraint capiba_meal_items_usuario_refeicao_fkey
+      foreign key (user_id, meal_id) references public.capiba_meals (user_id, id) on delete cascade;
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'capiba_measurements_usuario_id_pkey') then
+    alter table public.capiba_measurements add constraint capiba_measurements_usuario_id_pkey primary key (user_id, id);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'capiba_workouts_usuario_id_pkey') then
+    alter table public.capiba_workouts add constraint capiba_workouts_usuario_id_pkey primary key (user_id, id);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'capiba_corrections_usuario_id_pkey') then
+    alter table public.capiba_corrections add constraint capiba_corrections_usuario_id_pkey primary key (user_id, id);
+  end if;
+end $$;
 
 create table if not exists public.capiba_sync_state (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -140,7 +198,7 @@ returns jsonb
 language plpgsql
 stable
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
@@ -149,8 +207,10 @@ begin
     return null;
   end if;
 
-  return jsonb_build_object(
+  return (select jsonb_build_object(
+    'revisaoServidor', s.atualizado_em,
     'version', coalesce(s.versao_estado, 2),
+    'atualizadoEm', coalesce(s.atualizado_em_cliente, ''),
     'profile', s.profile,
     'companion', coalesce(s.companion, '{"xp":0,"diasConsistentes":0,"conquistas":[]}'::jsonb),
     'favoritos', coalesce(s.favoritos, '[]'::jsonb),
@@ -226,23 +286,48 @@ begin
     ), '[]'::jsonb)
   )
   from public.capiba_user_settings s
-  where s.user_id = v_uid;
+  where s.user_id = v_uid);
 end $$;
 
--- Substitui atomicamente todo o estado do usuário autenticado (modelo local-first:
--- uma única versão por conta, sem conflitos por linha entre dispositivos).
-create or replace function public.capiba_save_state(p_state jsonb)
+-- Substitui atomicamente todo o estado do usuário autenticado (modelo local-first).
+-- p_base_atualizado_em permite rejeitar gravações feitas sem mesclar alterações de outro dispositivo.
+drop function if exists public.capiba_save_state(jsonb);
+create or replace function public.capiba_save_state(
+  p_state jsonb,
+  p_base_atualizado_em timestamptz default null
+)
 returns jsonb
 language plpgsql
 volatile
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
 begin
   if v_uid is null then
     raise exception 'Autenticação necessária para sincronizar.';
+  end if;
+  if p_state is null or jsonb_typeof(p_state) <> 'object' then
+    raise exception 'Estado inválido.';
+  end if;
+  if octet_length(p_state::text) > 10000000 then
+    raise exception 'Estado excede o limite permitido (10 MB).';
+  end if;
+  if (p_state->>'version') is distinct from '2'
+     or not (p_state ?& array['profile','companion','meals','measurements','hydration','workouts','favoritos','corrections'])
+     or jsonb_typeof(p_state->'profile') not in ('null','object')
+     or jsonb_typeof(p_state->'companion') <> 'object'
+     or exists (select 1 from unnest(array['meals','measurements','hydration','workouts','favoritos','corrections']) k
+                where jsonb_typeof(p_state->k) <> 'array') then
+    raise exception 'Estado incompleto ou incompatível.';
+  end if;
+
+  -- Serializa inclusive a primeira criação. A versão pertence ao servidor.
+  perform pg_advisory_xact_lock(hashtextextended(v_uid::text, 0));
+  if (select atualizado_em from public.capiba_user_settings where user_id = v_uid)
+     is distinct from p_base_atualizado_em then
+    raise exception 'CONFLITO_SINCRONIZACAO: o estado da conta mudou em outro dispositivo.';
   end if;
 
   delete from public.capiba_meal_items where user_id = v_uid;
@@ -252,21 +337,23 @@ begin
   delete from public.capiba_workouts where user_id = v_uid;
   delete from public.capiba_corrections where user_id = v_uid;
 
-  insert into public.capiba_user_settings (user_id, versao_estado, profile, companion, favoritos, atualizado_em)
+  insert into public.capiba_user_settings (user_id, versao_estado, profile, companion, favoritos, atualizado_em_cliente, atualizado_em)
   values (
     v_uid,
     coalesce((p_state->>'version')::integer, 2),
     nullif(p_state->'profile', 'null'::jsonb),
     coalesce(nullif(p_state->'companion', 'null'::jsonb), '{"xp":0,"diasConsistentes":0,"conquistas":[]}'::jsonb),
     coalesce(nullif(p_state->'favoritos', 'null'::jsonb), '[]'::jsonb),
-    now()
+    nullif(p_state->>'atualizadoEm', ''),
+    clock_timestamp()
   )
   on conflict (user_id) do update set
     versao_estado = excluded.versao_estado,
     profile = excluded.profile,
     companion = excluded.companion,
     favoritos = excluded.favoritos,
-    atualizado_em = now();
+    atualizado_em_cliente = coalesce(excluded.atualizado_em_cliente, public.capiba_user_settings.atualizado_em_cliente),
+    atualizado_em = greatest(clock_timestamp(), public.capiba_user_settings.atualizado_em + interval '1 microsecond');
 
   insert into public.capiba_meals (id, user_id, date, tipo, created_at)
   select m->>'id', v_uid, (m->>'date')::date, m->>'tipo',
@@ -278,13 +365,13 @@ begin
     quantidade, unidade, quantidade_base, nutrients, origem, confianca, editado
   )
   select
-    i->>'id', v_uid, mm.m->>'id', mm.ord,
+    i->>'id', v_uid, mm.m->>'id', ii.ord,
     i->>'foodId', i->>'nome', coalesce(i->>'categoria', ''), coalesce(i->>'fonte', 'Referência'),
     (i->>'quantidade')::double precision, i->>'unidade', (i->>'quantidadeBase')::double precision,
     i->'nutrients', coalesce(i->>'origem', 'catalogo'),
     (i->>'confianca')::double precision, coalesce((i->>'editado')::boolean, false)
-  from jsonb_array_elements(coalesce(p_state->'meals', '[]'::jsonb)) with ordinality as mm(m, ord)
-  cross join lateral jsonb_array_elements(coalesce(mm.m->'items', '[]'::jsonb)) i;
+  from jsonb_array_elements(coalesce(p_state->'meals', '[]'::jsonb)) as mm(m)
+  cross join lateral jsonb_array_elements(coalesce(mm.m->'items', '[]'::jsonb)) with ordinality as ii(i, ord);
 
   insert into public.capiba_measurements (id, user_id, date, peso_kg)
   select ms->>'id', v_uid, (ms->>'date')::date, (ms->>'peso_kg')::double precision
@@ -317,20 +404,34 @@ begin
   from jsonb_array_elements(coalesce(p_state->'corrections', '[]'::jsonb)) c;
 
   insert into public.capiba_sync_state (user_id, atualizado_em, dispositivo)
-  values (v_uid, now(), nullif(current_setting('request.headers', true)::jsonb->>'x-capiba-device', ''))
-  on conflict (user_id) do update set atualizado_em = now(), dispositivo = excluded.dispositivo;
+  values (
+    v_uid,
+    (select atualizado_em from public.capiba_user_settings where user_id = v_uid),
+    nullif(current_setting('request.headers', true)::jsonb->>'x-capiba-device', '')
+  )
+  on conflict (user_id) do update set
+    atualizado_em = excluded.atualizado_em,
+    dispositivo = excluded.dispositivo;
 
   return public.capiba_load_state();
 end $$;
 
+-- Toda escrita do cliente passa pela RPC com verificação da revisão.
+revoke all on table public.capiba_user_settings, public.capiba_meals,
+  public.capiba_meal_items, public.capiba_measurements, public.capiba_hydration,
+  public.capiba_workouts, public.capiba_corrections, public.capiba_sync_state
+  from public, anon, authenticated;
+
 revoke all on function public.capiba_load_state() from public, anon;
-revoke all on function public.capiba_save_state(jsonb) from public, anon;
+revoke all on function public.capiba_save_state(jsonb, timestamptz) from public, anon;
 grant execute on function public.capiba_load_state() to authenticated;
-grant execute on function public.capiba_save_state(jsonb) to authenticated;
+grant execute on function public.capiba_save_state(jsonb, timestamptz) to authenticated;
 
 -- A tabela de correções é a única com foto opcional; mantenha o acesso restrito ao dono (RLS acima).
 comment on table public.capiba_user_settings is 'Preferências, perfil e companheiro de cada usuário (AppState).';
 comment on table public.capiba_meals is 'Refeições por usuário e data.';
 comment on table public.capiba_meal_items is 'Itens de refeição com snapshot nutricional por 100 g / 100 ml.';
 comment on table public.capiba_workouts is 'Treinos com gasto estimado por MET.';
-comment on function public.capiba_save_state(jsonb) is 'Substitui o estado do usuário autenticado de forma atômica.';
+comment on function public.capiba_save_state(jsonb, timestamptz) is 'Mescla/substitui o estado do usuário autenticado de forma atômica, com checagem de conflito otimista.';
+
+commit;

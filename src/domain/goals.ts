@@ -33,7 +33,7 @@ export function calcularTDEE(profile: UserProfile): number {
  *  `somarTreinoNaMeta` (desligado por padrão para evitar dupla contagem com o nível de atividade).
  */
 export function calcularMeta(profile: UserProfile, gastoTreinoHoje = 0): MetaCalculada | null {
-  if (profile.objetivo === 'light') return null;
+  if (profile.objetivo === 'light' || profile.idade < 18 || profile.riscoFlags.length > 0) return null;
 
   const tmb = calcularTMB(profile);
   const tdee = calcularTDEE(profile);

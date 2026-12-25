@@ -9,6 +9,7 @@ import {
   treinosDaSemana,
 } from '../domain/exercise';
 import { WorkoutEditor, workoutFromDados, type DadosWorkout } from './WorkoutEditor';
+import { Modal } from './Modal';
 
 interface Props {
   state: AppState;
@@ -118,32 +119,28 @@ export function TabTreino({ state, actions, onComerDeVolta }: Props) {
       </div>
 
       {criando && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal stack">
-            <WorkoutEditor
-              pesoKg={state.profile?.peso_atual_kg ?? 70}
-              dataInicial={dataInicial}
-              onSalvar={salvarNovo}
-              onCancelar={() => setCriando(false)}
-            />
-          </div>
-        </div>
+        <Modal label="Registrar atividade" onFechar={() => setCriando(false)}>
+          <WorkoutEditor
+            pesoKg={state.profile?.peso_atual_kg ?? 70}
+            dataInicial={dataInicial}
+            onSalvar={salvarNovo}
+            onCancelar={() => setCriando(false)}
+          />
+        </Modal>
       )}
 
       {editando && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="modal stack">
-            <WorkoutEditor
-              pesoKg={state.profile?.peso_atual_kg ?? 70}
-              workout={editando}
-              onSalvar={(dados, date) => {
-                actions.editarWorkout(editando.id, { ...editando, ...dados, date });
-                setEditando(null);
-              }}
-              onCancelar={() => setEditando(null)}
-            />
-          </div>
-        </div>
+        <Modal label="Editar atividade" onFechar={() => setEditando(null)}>
+          <WorkoutEditor
+            pesoKg={state.profile?.peso_atual_kg ?? 70}
+            workout={editando}
+            onSalvar={(dados, date) => {
+              actions.editarWorkout(editando.id, { ...editando, ...dados, date });
+              setEditando(null);
+            }}
+            onCancelar={() => setEditando(null)}
+          />
+        </Modal>
       )}
     </div>
   );

@@ -1,7 +1,27 @@
 import type { AppState, CompanionState } from '../types';
 
 const CHAVE = 'capiba.state.v1';
+const DONO = 'capiba.conta.v1';
+
+// O diário permanece acessível offline após sair, mas não migra para outra conta.
+export function vincularDiario(userId: string): void {
+  const base = localStorage.getItem(CHAVE_BASE);
+  const anterior = localStorage.getItem(DONO) ?? (base && JSON.parse(base).userId);
+  if (anterior && anterior !== userId) {
+    throw new Error('Este diário pertence a outra conta. Saia e entre na conta original ou use outro perfil do navegador.');
+  }
+  localStorage.setItem(DONO, userId);
+}
+
+const CHAVE_BASE = 'capiba.sync-base.v1';
+const RECUPERACAO = 'capiba.recuperacao.v1';
+const CHAVE_CORROMPIDO = 'capiba.estado.corrompido.v1';
 export const VERSAO_ESTADO = 2;
+
+/** Timestamp UTC ISO usado para ordenar alterações entre dispositivos. */
+export function agoraISO(): string {
+  return new Date().toISOString();
+}
 
 const DATA_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SEXOS = new Set(['f', 'm']);
@@ -32,6 +52,11 @@ function texto(v: unknown, campo: string, maxLen = 300): string {
 
 function data(v: unknown, campo: string): string {
   if (typeof v !== 'string' || !DATA_RE.test(v)) falhar(`${campo} deve estar no formato AAAA-MM-DD.`);
+  const [ano, mes, dia] = v.split('-').map(Number);
+  const d = new Date(ano, mes - 1, dia);
+  if (d.getFullYear() !== ano || d.getMonth() !== mes - 1 || d.getDate() !== dia) {
+    falhar(`${campo} não é uma data válida.`);
+  }
   return v;
 }
 
@@ -56,7 +81,7 @@ function validarNutrientes(v: unknown): void {
 function validarPerfil(v: unknown): void {
   if (!ehObjeto(v)) falhar('perfil inválido.');
   texto(v.nome, 'perfil.nome', 100);
-  numero(v.idade, 10, 100, 'perfil.idade');
+  if (!Number.isInteger(numero(v.idade, 10, 100, 'perfil.idade'))) falhar('perfil.idade deve ser inteira.');
   if (typeof v.sexo !== 'string' || !SEXOS.has(v.sexo)) falhar('perfil.sexo inválido.');
   numero(v.altura_cm, 100, 250, 'perfil.altura_cm');
   numero(v.peso_atual_kg, 25, 300, 'perfil.peso_atual_kg');
@@ -82,6 +107,7 @@ export function estadoInicial(): AppState {
   const companion: CompanionState = { xp: 0, diasConsistentes: 0, conquistas: [] };
   return {
     version: VERSAO_ESTADO,
+    atualizadoEm: '',
     profile: null,
     meals: [],
     measurements: [],
@@ -100,15 +126,28 @@ function validar(parsed: unknown): Partial<AppState> {
   if (versao != null && versao > VERSAO_ESTADO) {
     throw new Error('Arquivo de uma versão mais recente do Capiba.');
   }
+  if (parsed.atualizadoEm != null) {
+    const ts = texto(parsed.atualizadoEm, 'atualizadoEm', 40);
+    if (ts && !Number.isFinite(Date.parse(ts))) falhar('atualizadoEm inválida.');
+  }
   if (parsed.profile != null) validarPerfil(parsed.profile);
+
+  const chaves = new Set<string>();
+  function unica(grupo: string, valor: unknown) {
+    const id = texto(valor, grupo, 100);
+    if (!id.trim() || chaves.has(grupo + ':' + id)) falhar(grupo + ' vazio ou duplicado.');
+    chaves.add(grupo + ':' + id);
+  }
 
   for (const meal of array(parsed.meals ?? [], 'meals')) {
     if (!ehObjeto(meal)) falhar('refeição inválida.');
     data(meal.date, 'meals[].date');
+    unica('meals.id', meal.id);
+    if (!Number.isFinite(Date.parse(texto(meal.createdAt, 'meals.createdAt', 40)))) falhar('meals.createdAt inválido.');
     if (typeof meal.tipo !== 'string' || !TIPOS_REF.has(meal.tipo)) falhar('meals[].tipo inválido.');
     for (const item of array(meal.items, 'meals[].items')) {
       if (!ehObjeto(item)) falhar('item de refeição inválido.');
-      texto(item.id, 'meals[].items[].id', 100);
+      unica('items.id', item.id);
       texto(item.foodId, 'meals[].items[].foodId', 100);
       texto(item.nome, 'meals[].items[].nome');
       texto(item.unidade, 'meals[].items[].unidade', 100);
@@ -121,18 +160,21 @@ function validar(parsed: unknown): Partial<AppState> {
   for (const m of array(parsed.measurements ?? [], 'measurements')) {
     if (!ehObjeto(m)) falhar('medição de peso inválida.');
     data(m.date, 'measurements[].date');
+    unica('measurements.id', m.id);
+    unica('measurements.date', m.date);
     numero(m.peso_kg, 25, 300, 'measurements[].peso_kg');
   }
 
   for (const h of array(parsed.hydration ?? [], 'hydration')) {
     if (!ehObjeto(h)) falhar('registro de água inválido.');
     data(h.date, 'hydration[].date');
+    unica('hydration.date', h.date);
     numero(h.ml, 0, 100000, 'hydration[].ml');
   }
 
   for (const w of array(parsed.workouts ?? [], 'workouts')) {
     if (!ehObjeto(w)) falhar('treino inválido.');
-    texto(w.id, 'workouts[].id', 100);
+    unica('workouts.id', w.id);
     data(w.date, 'workouts[].date');
     texto(w.nome, 'workouts[].nome');
     if (typeof w.intensidade !== 'string' || !INTENSIDADES.has(w.intensidade)) {
@@ -140,12 +182,17 @@ function validar(parsed: unknown): Partial<AppState> {
     }
     numero(w.duracaoMin, 1, 1440, 'workouts[].duracaoMin');
     numero(w.kcal, 0, 20000, 'workouts[].kcal');
+    texto(w.tipoId, 'workouts.tipoId', 100);
+    if (w.observacoes != null) texto(w.observacoes, 'workouts.observacoes', 5000);
+    if (w.kcalManual != null) bool(w.kcalManual, 'workouts.kcalManual');
     if (w.distanciaKm != null) numero(w.distanciaKm, 0, 1000, 'workouts[].distanciaKm');
   }
 
   array(parsed.favoritos ?? [], 'favoritos').forEach((f) => texto(f, 'favoritos[]', 100));
   array(parsed.corrections ?? [], 'corrections').forEach((c) => {
     if (!ehObjeto(c)) falhar('correção inválida.');
+    unica('corrections.id', c.id);
+    if (!Number.isFinite(Date.parse(texto(c.createdAt, 'corrections.createdAt', 40)))) falhar('corrections.createdAt inválido.');
     texto(c.alimentoCorretoId, 'corrections[].alimentoCorretoId', 100);
     numero(c.quantidadeBase, 0, 100000, 'corrections[].quantidadeBase');
   });
@@ -156,9 +203,13 @@ function validar(parsed: unknown): Partial<AppState> {
     if (parsed.companion.diasConsistentes != null) {
       numero(parsed.companion.diasConsistentes, 0, 100000, 'companion.diasConsistentes');
     }
-    if (parsed.companion.conquistas != null) array(parsed.companion.conquistas, 'companion.conquistas');
+    array(parsed.companion.conquistas, 'companion.conquistas').forEach(c => texto(c, 'conquista'));
   }
 
+  if (!Number.isInteger(versao) || !Array.isArray(parsed.meals) ||
+      !Array.isArray(parsed.measurements) || !Array.isArray(parsed.hydration) ||
+      !Array.isArray(parsed.favoritos) || !('profile' in parsed) ||
+      (versao === 2 && !Array.isArray(parsed.workouts))) falhar('backup incompleto.');
   return parsed as Partial<AppState>;
 }
 
@@ -168,6 +219,8 @@ function normalizar(parsed: Partial<AppState>): AppState {
   const profile = parsed.profile
     ? {
         ...parsed.profile,
+        ...(parsed.profile.idade < 18 || parsed.profile.riscoFlags.length
+          ? { objetivo: 'light' as const, metaOverride: null } : {}),
         metaMinutosSemana: parsed.profile.metaMinutosSemana ?? 150,
         somarTreinoNaMeta: parsed.profile.somarTreinoNaMeta ?? false,
       }
@@ -176,6 +229,10 @@ function normalizar(parsed: Partial<AppState>): AppState {
     ...base,
     ...parsed,
     version: VERSAO_ESTADO,
+    atualizadoEm:
+      typeof parsed.atualizadoEm === 'string' && Number.isFinite(Date.parse(parsed.atualizadoEm))
+        ? new Date(parsed.atualizadoEm).toISOString()
+        : '',
     profile,
     meals: parsed.meals ?? [],
     measurements: parsed.measurements ?? [],
@@ -187,18 +244,75 @@ function normalizar(parsed: Partial<AppState>): AppState {
   };
 }
 
-export function carregarEstado(): AppState {
+/** Carrega o estado local e sinaliza se o conteúdo salvo estava corrompido (preservando cópia). */
+export function carregarEstadoComAviso(): { state: AppState; corrompido: boolean } {
   try {
     const bruto = localStorage.getItem(CHAVE);
-    if (!bruto) return estadoInicial();
-    return normalizar(validar(JSON.parse(bruto)));
+    if (bruto === null) {
+      if (localStorage.getItem(CHAVE_BASE)) localStorage.setItem(RECUPERACAO, '1');
+      return { state: estadoInicial(), corrompido: false };
+    }
+    return { state: normalizar(validar(JSON.parse(bruto))), corrompido: false };
   } catch {
-    return estadoInicial();
+    try {
+      const bruto = localStorage.getItem(CHAVE);
+      // Um diário ilegível nunca representa exclusões intencionais.
+      localStorage.setItem(RECUPERACAO, '1');
+      if (bruto !== null && localStorage.getItem(CHAVE_CORROMPIDO) !== bruto) {
+        localStorage.setItem(CHAVE_CORROMPIDO, bruto);
+      }
+    } catch {
+      // armazenamento bloqueado: nada a preservar
+    }
+    return { state: estadoInicial(), corrompido: true };
+  }
+}
+
+export function carregarEstado(): AppState {
+  return carregarEstadoComAviso().state;
+}
+
+/** Último estado confirmado pela conta, usado como base para mesclagem de três vias. */
+export function salvarBaseSincronizacao(userId: string, state: AppState): void {
+  try {
+    localStorage.setItem(CHAVE_BASE, JSON.stringify({ userId, state }));
+    localStorage.removeItem(RECUPERACAO);
+  } catch {
+    throw new Error('Sem espaço para guardar a base da sincronização. Exporte um backup e libere espaço.');
+  }
+}
+
+export function carregarBaseSincronizacao(userId: string): AppState | null {
+  try {
+    if (localStorage.getItem(RECUPERACAO)) return null;
+    const bruto = localStorage.getItem(CHAVE_BASE);
+    if (!bruto) return null;
+    const parsed: unknown = JSON.parse(bruto);
+    if (!ehObjeto(parsed) || parsed.userId !== userId) return null;
+    return normalizar(validar(parsed.state));
+  } catch {
+    throw new Error('A base da sincronização está ilegível. Exporte um backup antes de continuar.');
+  }
+}
+
+export function limparBaseSincronizacao(): void {
+  try {
+    localStorage.removeItem(CHAVE_BASE);
+  } catch {
+    // ignorado
   }
 }
 
 export function salvarEstado(state: AppState): boolean {
   try {
+    validar(state);
+    const anterior = localStorage.getItem(CHAVE);
+    if (anterior !== null) {
+      try { validar(JSON.parse(anterior)); }
+      catch {
+        if (!localStorage.getItem(RECUPERACAO) || localStorage.getItem(CHAVE_CORROMPIDO) !== anterior) return false;
+      }
+    }
     localStorage.setItem(CHAVE, JSON.stringify(state));
     return true;
   } catch {

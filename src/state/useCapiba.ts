@@ -8,24 +8,43 @@ import type {
   UserProfile,
   Workout,
 } from '../types';
-import { carregarEstado, estadoInicial, exportarEstado, importarEstado, limparEstado, salvarEstado } from '../storage/db';
+import {
+  agoraISO,
+  carregarEstadoComAviso,
+  estadoInicial,
+  exportarEstado,
+  importarEstado,
+  limparEstado,
+  salvarEstado,
+} from '../storage/db';
 import { addDays, hojeISO } from '../domain/dates';
 
 function uid(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export function useCapiba() {
-  const [state, setState] = useState<AppState>(() => carregarEstado());
+  const [inicial] = useState(() => carregarEstadoComAviso());
+  const [state, setState] = useState<AppState>(inicial.state);
+  const [estadoCorrompido, setEstadoCorrompido] = useState(inicial.corrompido);
   const [erroPersistencia, setErroPersistencia] = useState(false);
 
   useEffect(() => {
+    if (inicial.corrompido && state === inicial.state) return;
     const ok = salvarEstado(state);
     setErroPersistencia(!ok);
-  }, [state]);
+  }, [state, inicial]);
+
+  /** Toda alteração local carrega um novo timestamp para ordenar conflitos no sync. */
+  const alterar = useCallback((fn: (atual: AppState) => AppState) => {
+    setState((atual) => {
+      const proximo = fn(atual);
+      return proximo === atual ? atual : { ...proximo, atualizadoEm: agoraISO() };
+    });
+  }, []);
 
   const salvarPerfil = useCallback((profile: UserProfile) => {
-    setState((s) => ({
+    alterar((s) => ({
       ...s,
       profile: {
         ...profile,
@@ -38,10 +57,10 @@ export function useCapiba() {
           ? [{ id: uid(), date: hojeISO(), peso_kg: profile.peso_atual_kg }]
           : s.measurements,
     }));
-  }, []);
+  }, [alterar]);
 
   const mudarObjetivo = useCallback((objetivo: Objetivo) => {
-    setState((s) =>
+    alterar((s) =>
       s.profile
         ? {
             ...s,
@@ -54,14 +73,14 @@ export function useCapiba() {
           }
         : s,
     );
-  }, []);
+  }, [alterar]);
 
   const atualizarPerfil = useCallback((patch: Partial<UserProfile>) => {
-    setState((s) => (s.profile ? { ...s, profile: { ...s.profile, ...patch } } : s));
-  }, []);
+    alterar((s) => (s.profile ? { ...s, profile: { ...s.profile, ...patch } } : s));
+  }, [alterar]);
 
   const adicionarItem = useCallback((date: string, tipo: TipoRefeicao, item: MealItem) => {
-    setState((s) => {
+    alterar((s) => {
       const existente = s.meals.find((m) => m.date === date && m.tipo === tipo);
       if (!existente) {
         const nova: Meal = {
@@ -80,10 +99,10 @@ export function useCapiba() {
         ),
       };
     });
-  }, []);
+  }, [alterar]);
 
   const editarItem = useCallback((mealId: string, itemId: string, item: MealItem) => {
-    setState((s) => ({
+    alterar((s) => ({
       ...s,
       meals: s.meals.map((m) =>
         m.id === mealId
@@ -91,10 +110,10 @@ export function useCapiba() {
           : m,
       ),
     }));
-  }, []);
+  }, [alterar]);
 
   const removerItem = useCallback((mealId: string, itemId: string) => {
-    setState((s) => ({
+    alterar((s) => ({
       ...s,
       meals: s.meals
         .map((m) =>
@@ -102,10 +121,10 @@ export function useCapiba() {
         )
         .filter((m) => m.items.length > 0),
     }));
-  }, []);
+  }, [alterar]);
 
   const registrarPeso = useCallback((date: string, peso_kg: number) => {
-    setState((s) => {
+    alterar((s) => {
       const idx = s.measurements.findIndex((m) => m.date === date);
       const atualizados = [...s.measurements];
       if (idx >= 0) atualizados[idx] = { ...atualizados[idx], peso_kg };
@@ -116,12 +135,12 @@ export function useCapiba() {
         profile: s.profile ? { ...s.profile, peso_atual_kg: peso_kg } : null,
       };
     });
-  }, []);
+  }, [alterar]);
 
   const ajustarAgua = useCallback((date: string, deltaMl: number) => {
-    setState((s) => {
+    alterar((s) => {
       const atual = s.hydration.find((h) => h.date === date)?.ml ?? 0;
-      const novo = Math.max(0, atual + deltaMl);
+      const novo = Math.min(100000, Math.max(0, atual + deltaMl));
       return {
         ...s,
         hydration: [
@@ -130,68 +149,72 @@ export function useCapiba() {
         ],
       };
     });
-  }, []);
+  }, [alterar]);
 
   const adicionarWorkout = useCallback((workout: Workout) => {
-    setState((s) => ({
+    alterar((s) => ({
       ...s,
       workouts: [...s.workouts, workout].sort((a, b) =>
         b.date.localeCompare(a.date) || b.id.localeCompare(a.id),
       ),
     }));
-  }, []);
+  }, [alterar]);
 
   const editarWorkout = useCallback((id: string, workout: Workout) => {
-    setState((s) => ({
+    alterar((s) => ({
       ...s,
       workouts: s.workouts
         .map((w) => (w.id === id ? workout : w))
         .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)),
     }));
-  }, []);
+  }, [alterar]);
 
   const removerWorkout = useCallback((id: string) => {
-    setState((s) => ({ ...s, workouts: s.workouts.filter((w) => w.id !== id) }));
-  }, []);
+    alterar((s) => ({ ...s, workouts: s.workouts.filter((w) => w.id !== id) }));
+  }, [alterar]);
 
   const alternarFavorito = useCallback((foodId: string) => {
-    setState((s) => ({
+    alterar((s) => ({
       ...s,
       favoritos: s.favoritos.includes(foodId)
         ? s.favoritos.filter((id) => id !== foodId)
         : [...s.favoritos, foodId],
     }));
-  }, []);
+  }, [alterar]);
 
   const registrarCorrecao = useCallback((correcao: Omit<AppState['corrections'][number], 'id' | 'createdAt'>) => {
-    setState((s) => ({
+    alterar((s) => ({
       ...s,
       corrections: [
         { ...correcao, id: uid(), createdAt: new Date().toISOString() },
         ...s.corrections,
       ],
     }));
-  }, []);
+  }, [alterar]);
 
   const exportar = useCallback(() => exportarEstado(state), [state]);
 
   const importar = useCallback((json: string) => {
-    const novo = importarEstado(json);
+    const novo = { ...importarEstado(json), atualizadoEm: agoraISO() };
     setState(novo);
+    setEstadoCorrompido(false);
   }, []);
 
   /** Aplica um estado vindo da sincronização (mesclado com o local) ou de outro dispositivo. */
   const substituirEstado = useCallback((novo: AppState) => {
     setState(novo);
+    setEstadoCorrompido(false);
   }, []);
 
   const resetar = useCallback(() => {
     limparEstado();
-    setState(estadoInicial());
+    setState({ ...estadoInicial(), atualizadoEm: agoraISO() });
+    setEstadoCorrompido(false);
   }, []);
 
   return {
     state,
+    estadoCorrompido,
     erroPersistencia,
     salvarPerfil,
     mudarObjetivo,
