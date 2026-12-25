@@ -32,6 +32,27 @@ function limparSessoesPersistidas(): void {
 
 limparSessoesPersistidas();
 
+export function destinoConfirmacao(origem = window.location.origin, base = import.meta.env.BASE_URL) {
+  return new URL(base, origem).href;
+}
+
+// A confirmação é processada pelo Supabase. O Capiba exige login por senha
+// e descarta as credenciais do link antes de inicializar o cliente.
+function tratarRetornoEmail(): string {
+  if (typeof window === 'undefined') return '';
+  const url = new URL(window.location.href);
+  const fragmento = new URLSearchParams(url.hash.slice(1));
+  const tem = (campo: string) => fragmento.has(campo) || url.searchParams.has(campo);
+  if (!['access_token', 'refresh_token', 'error', 'error_code', 'code'].some(tem)) return '';
+  window.history.replaceState(window.history.state, '', url.pathname);
+  if (tem('error') || tem('error_code')) {
+    return 'O link de confirmação expirou ou é inválido. Se você já confirmou o email, entre com sua senha. Caso contrário, solicite um novo link.';
+  }
+  return 'Entre com seu email e senha para continuar no Capiba.';
+}
+
+export const avisoRetornoEmail = tratarRetornoEmail();
+
 /** Sem as variáveis, o acesso permanece bloqueado. */
 export const sincronizacaoConfigurada = Boolean(url && anonKey);
 
@@ -57,8 +78,8 @@ function mensagemDe(erro: unknown): string {
 export function mensagemErroAuth(erro: unknown): string {
   const msg = mensagemDe(erro);
   if (/invalid login credentials|invalid_credentials/i.test(msg)) return 'Email ou senha incorretos.';
-  if (/user already registered|already exists|duplicate key/i.test(msg)) {
-    return 'Este email já possui uma conta. Entre ou recupere sua senha.';
+  if (/user already registered|user_already_exists|email_exists|email already exists/i.test(msg)) {
+    return 'Este email já possui uma conta. Entre com sua senha.';
   }
   if (/password should be at least/i.test(msg)) return 'A senha precisa ter pelo menos 6 caracteres.';
   if (/unable to validate email|invalid email/i.test(msg)) return 'Informe um email válido.';

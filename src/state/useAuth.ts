@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import type { AppState } from '../types';
-import { ehSessaoExpirada, mensagemErroAuth, supabase } from '../services/supabase';
+import { destinoConfirmacao, ehSessaoExpirada, mensagemErroAuth, supabase } from '../services/supabase';
 import { carregarEstadoRemoto, iguais, mesclarEstados, salvarEstadoRemoto } from '../services/sync';
 import {
   importarEstado,
@@ -262,10 +262,18 @@ export function useAuth(
   const cadastrar = useCallback(async (email: string, senha: string): Promise<ResultadoAuth> => {
     if (!supabase) return { ok: false, mensagem: 'Sincronização não está configurada neste build.' };
     try {
-      const { data, error } = await supabase.auth.signUp({ email, password: senha });
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password: senha,
+        options: { emailRedirectTo: destinoConfirmacao() },
+      });
       if (error) return { ok: false, mensagem: mensagemErroAuth(error) };
       if (!data.session) {
-        return { ok: true, mensagem: 'Conta criada! Confirme seu email e entre para montar seu perfil.' };
+        // Um cadastro repetido também pode retornar sucesso sem sessão.
+        return {
+          ok: true,
+          mensagem: 'Se você já tem conta, entre com sua senha. Para um novo cadastro, confira sua caixa de entrada e a pasta de spam. Confirme seu email antes de entrar.',
+        };
       }
       return { ok: true };
     } catch (e) {

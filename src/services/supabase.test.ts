@@ -40,3 +40,19 @@ describe('sessão sem persistência no navegador', () => {
     expect(localStorage.getItem('supabase.auth.token')).toBeNull();
   });
 });
+
+it('mantém o caminho do Capiba no GitHub Pages', async () => {
+  const { destinoConfirmacao } = await import('./supabase');
+  expect(destinoConfirmacao('https://drevolo.github.io', '/capiba/')).toBe('https://drevolo.github.io/capiba/');
+});
+
+it.each([
+  ['#access_token=teste&refresh_token=teste&type=signup', /Entre com seu email/],
+  ['?error_code=otp_expired#error=access_denied', /expirou/],
+])('limpa o retorno de email e orienta o login %s', async (sufixo, aviso) => {
+  history.replaceState(null, '', '/capiba/' + sufixo);
+  const { avisoRetornoEmail } = await import('./supabase');
+  expect(avisoRetornoEmail).toMatch(aviso);
+  expect(location.href).toBe(location.origin + '/capiba/');
+  history.replaceState(null, '', '/');
+});

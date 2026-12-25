@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { AuthActions, StatusSync } from '../state/useAuth';
-import { sincronizacaoConfigurada } from '../services/supabase';
+import { avisoRetornoEmail, sincronizacaoConfigurada } from '../services/supabase';
 
 const STATUS: Record<StatusSync, { texto: string; estilo: string }> = {
   desligada: { texto: 'Verificando acesso', estilo: 'pill' },
@@ -48,7 +48,7 @@ export function TabConta({
   const [senha, setSenha] = useState('');
   const conflito = auth.conflito;
   const [erro, setErro] = useState('');
-  const [mensagem, setMensagem] = useState('');
+  const [mensagem, setMensagem] = useState(auth.user ? '' : avisoRetornoEmail);
   const [enviando, setEnviando] = useState(false);
 
   async function enviar(e: FormEvent) {

@@ -6,8 +6,14 @@ após logout, recarga ou expiração de sessão. Durante uma sessão válida, o 
 ## Configuração (uma vez, plano gratuito)
 
 1. Crie um projeto em https://supabase.com/dashboard (Free tier).
-2. Em **Authentication → Providers → Email**, deixe Email habilitado. Para testar sem confirmar
-   email, desative *Confirm email* em *Auth → Settings* (ou configure o SMTP para produção).
+2. Em **Authentication → Providers → Email**, habilite o provedor e a confirmação por email.
+   Em **Authentication → URL Configuration**, configure **Site URL** com
+   `https://drevolo.github.io/capiba/` e adicione esse mesmo endereço em **Redirect URLs**.
+   Para testes locais, adicione separadamente a URL exata do Vite, por exemplo
+   `http://localhost:5173/`. O cadastro envia o endereço do app em `emailRedirectTo`.
+   O modelo de confirmação deve usar o link de verificação `{{ .ConfirmationURL }}`.
+   Ao retornar ao Capiba, entre com email e senha. Uma resposta sem sessão por si só
+   não confirma a criação de outra conta.
 3. Em **SQL Editor**, rode o conteúdo de `supabase/schema.sql`. Ele cria as 8 tabelas, índices,
    políticas RLS e as funções `capiba_load_state()` / `capiba_save_state(jsonb, timestamptz)`.
 4. Em **Project Settings → API**, copie `Project URL` e `anon public key`.

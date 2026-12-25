@@ -139,7 +139,10 @@ describe('tela de login e conta (Supabase configurado)', () => {
     await user.type(screen.getByLabelText(/Senha/), 'senha123');
     await user.click(screen.getByRole('button', { name: 'Criar conta e sincronizar' }));
 
-    expect(fake.signUp).toHaveBeenCalledWith({ email: 'nova@exemplo.com', password: 'senha123' });
+    expect(fake.signUp).toHaveBeenCalledWith({
+      email: 'nova@exemplo.com', password: 'senha123',
+      options: { emailRedirectTo: new URL(import.meta.env.BASE_URL, location.origin).href },
+    });
     expect(await screen.findByText(/Confirme seu email/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull();
     await user.type(screen.getByLabelText(/Senha/), 'senha123');
@@ -326,4 +329,18 @@ it('restaura o perfil da conta em outro aparelho sem repetir as perguntas', asyn
   expect(await screen.findByRole('navigation')).toBeTruthy();
   expect(screen.queryByRole('heading', { name: 'Qual é o seu objetivo?' })).toBeNull();
   expect(localStorage.getItem('capiba.state.v1.user-1')).toContain('Gabriel');
+});
+
+it('não anuncia nova conta quando o cadastro retorna um usuário mascarado', async () => {
+  const user = userEvent.setup();
+  fake.signUp.mockResolvedValueOnce({ data: { session: null, user: { identities: [] } }, error: null });
+  render(<AppComponent />);
+  await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+  await user.type(screen.getByLabelText('Email'), 'repetido@exemplo.com');
+  await user.type(screen.getByLabelText(/Senha/), 'senha123');
+  await user.click(screen.getByRole('button', { name: 'Criar conta e sincronizar' }));
+  expect(await screen.findByText(/Se você já tem conta/)).toBeTruthy();
+  expect(screen.queryByText(/Conta criada/i)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Entrar e sincronizar' })).toBeTruthy();
+  expect(fake.rpc).not.toHaveBeenCalled();
 });
