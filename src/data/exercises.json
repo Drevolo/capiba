@@ -1,0 +1,126 @@
+[
+  {
+    "id": "caminhada",
+    "nome": "Caminhada",
+    "categoria": "Aeróbico",
+    "met": { "leve": 2.8, "moderada": 3.5, "intensa": 4.5 },
+    "aceitaDistancia": true
+  },
+  {
+    "id": "corrida",
+    "nome": "Corrida",
+    "categoria": "Aeróbico",
+    "met": { "leve": 6.0, "moderada": 8.3, "intensa": 10.0 },
+    "aceitaDistancia": true
+  },
+  {
+    "id": "musculacao",
+    "nome": "Musculação / treino de força",
+    "categoria": "Força",
+    "met": { "leve": 3.5, "moderada": 5.0, "intensa": 6.0 }
+  },
+  {
+    "id": "ciclismo",
+    "nome": "Ciclismo",
+    "categoria": "Aeróbico",
+    "met": { "leve": 4.0, "moderada": 6.8, "intensa": 8.5 },
+    "aceitaDistancia": true
+  },
+  {
+    "id": "natacao",
+    "nome": "Natação",
+    "categoria": "Aeróbico",
+    "met": { "leve": 4.5, "moderada": 6.0, "intensa": 8.0 }
+  },
+  {
+    "id": "futebol",
+    "nome": "Futebol / futsal",
+    "categoria": "Esportes",
+    "met": { "leve": 5.0, "moderada": 7.0, "intensa": 9.0 }
+  },
+  {
+    "id": "danca",
+    "nome": "Dança",
+    "categoria": "Aeróbico",
+    "met": { "leve": 3.5, "moderada": 5.0, "intensa": 6.5 }
+  },
+  {
+    "id": "hiit",
+    "nome": "HIIT / treino intervalado",
+    "categoria": "Força",
+    "met": { "leve": 5.0, "moderada": 7.5, "intensa": 9.5 }
+  },
+  {
+    "id": "pular_corda",
+    "nome": "Pular corda",
+    "categoria": "Aeróbico",
+    "met": { "leve": 6.0, "moderada": 9.0, "intensa": 11.0 }
+  },
+  {
+    "id": "escada",
+    "nome": "Subir escada",
+    "categoria": "Aeróbico",
+    "met": { "leve": 4.0, "moderada": 6.0, "intensa": 8.0 }
+  },
+  {
+    "id": "trilha",
+    "nome": "Trilha / caminhada em subida",
+    "categoria": "Aeróbico",
+    "met": { "leve": 4.5, "moderada": 6.0, "intensa": 7.5 },
+    "aceitaDistancia": true
+  },
+  {
+    "id": "yoga",
+    "nome": "Yoga / pilates",
+    "categoria": "Mobilidade",
+    "met": { "leve": 2.0, "moderada": 2.5, "intensa": 3.0 }
+  },
+  {
+    "id": "alongamento",
+    "nome": "Alongamento",
+    "categoria": "Mobilidade",
+    "met": { "leve": 2.0, "moderada": 2.3, "intensa": 2.5 }
+  },
+  {
+    "id": "remada",
+    "nome": "Remada / caiaque",
+    "categoria": "Esportes",
+    "met": { "leve": 4.0, "moderada": 6.0, "intensa": 7.5 }
+  },
+  {
+    "id": "basquete",
+    "nome": "Basquete",
+    "categoria": "Esportes",
+    "met": { "leve": 4.5, "moderada": 6.5, "intensa": 8.0 }
+  },
+  {
+    "id": "volei",
+    "nome": "Vôlei",
+    "categoria": "Esportes",
+    "met": { "leve": 3.0, "moderada": 4.5, "intensa": 6.0 }
+  },
+  {
+    "id": "tenis",
+    "nome": "Tênis / paddle",
+    "categoria": "Esportes",
+    "met": { "leve": 4.5, "moderada": 6.0, "intensa": 7.5 }
+  },
+  {
+    "id": "artes_marciais",
+    "nome": "Artes marciais / boxe",
+    "categoria": "Esportes",
+    "met": { "leve": 4.5, "moderada": 6.5, "intensa": 9.0 }
+  },
+  {
+    "id": "tarefas_ativas",
+    "nome": "Tarefas domésticas ativas",
+    "categoria": "Rotina",
+    "met": { "leve": 2.5, "moderada": 3.3, "intensa": 4.0 }
+  },
+  {
+    "id": "jardinagem",
+    "nome": "Jardinagem / pintura",
+    "categoria": "Rotina",
+    "met": { "leve": 2.5, "moderada": 3.5, "intensa": 4.5 }
+  }
+]

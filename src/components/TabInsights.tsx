@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { AppState, MetaCalculada } from '../types';
 import type { CapibaActions } from '../state/useCapiba';
 import { addDays, formatarDataBR, hojeISO, mediaMovel7, ultimoPeso } from '../domain/dates';
+import { resumirTreinos, treinosDaSemana, treinosDoDia } from '../domain/exercise';
 
 interface Props {
   state: AppState;
@@ -76,6 +77,9 @@ export function TabInsights({ state, actions, meta }: Props) {
   const dias = Array.from({ length: 7 }, (_, i) => addDays(hoje, -(6 - i)));
   const itensPorDia = dias.map((d) => state.meals.filter((m) => m.date === d).reduce((a, m) => a + m.items.length, 0));
   const diasConsistentes = itensPorDia.filter((n) => n >= 2).length;
+  const minPorDia = dias.map((d) => resumirTreinos(treinosDoDia(state.workouts, d)).minutos);
+  const semanaTreino = resumirTreinos(treinosDaSemana(state.workouts, hoje));
+  const maxMin = Math.max(...minPorDia, 30);
 
   function salvarPeso() {
     const v = Number(pesoTexto.replace(',', '.'));
@@ -158,6 +162,28 @@ export function TabInsights({ state, actions, meta }: Props) {
               title={`${formatarDataBR(d)}: ${itensPorDia[i]} itens`}
             >
               {formatarDataBR(d).split(' ')[0].slice(0, 2)}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="row-between">
+          <h2>🚶 Movimento da semana</h2>
+          <span className="pill accent">{semanaTreino.minutos} min</span>
+        </div>
+        <p className="muted small" style={{ marginTop: 4 }}>
+          {semanaTreino.quantidade} atividades · ~{semanaTreino.kcal} kcal estimadas. O peso
+          também oscila com treino, sal e sono — use a média de 7 dias como referência.
+        </p>
+        <div className="chart-bars" aria-label="Minutos de atividade por dia nos últimos 7 dias">
+          {dias.map((d, i) => (
+            <div className="chart-col" key={d} title={`${formatarDataBR(d)}: ${minPorDia[i]} min`}>
+              <div
+                className="chart-bar"
+                style={{ height: `${Math.max(minPorDia[i] > 0 ? 8 : 2, (minPorDia[i] / maxMin) * 100)}%` }}
+              />
+              <span className="muted small">{formatarDataBR(d).split(' ')[0].slice(0, 2)}</span>
             </div>
           ))}
         </div>

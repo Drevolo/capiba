@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  VERSAO_ESTADO,
+  carregarEstado,
+  exportarEstado,
+  importarEstado,
+  salvarEstado,
+} from './db';
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+describe('migração e persistência', () => {
+  it('migra estado v1 preservando refeições, peso, água, perfil e favoritos', () => {
+    const v1 = {
+      version: 1,
+      profile: {
+        nome: 'Gabi',
+        idade: 30,
+        sexo: 'f',
+        altura_cm: 165,
+        peso_atual_kg: 70,
+        peso_desejado_kg: 62,
+        atividade: 'leve',
+        objetivo: 'lose',
+        riscoFlags: [],
+        metaOverride: null,
+        revisaoEm: '2026-12-31',
+        onboarded: true,
+        metaAguaMl: 2000,
+        mostrarContador: true,
+        mostrarAgua: true,
+      },
+      meals: [
+        {
+          id: 'm1',
+          date: '2026-12-25',
+          tipo: 'almoco',
+          items: [],
+          createdAt: '2026-12-25T12:00:00.000Z',
+        },
+      ],
+      measurements: [{ id: 'p1', date: '2026-12-25', peso_kg: 70 }],
+      hydration: [{ date: '2026-12-25', ml: 500 }],
+      companion: { xp: 10, diasConsistentes: 0, conquistas: [] },
+      favoritos: ['arroz_branco_cozido'],
+      corrections: [],
+    };
+    localStorage.setItem('capiba.state.v1', JSON.stringify(v1));
+
+    const migrado = carregarEstado();
+    expect(migrado.version).toBe(VERSAO_ESTADO);
+    expect(migrado.profile?.nome).toBe('Gabi');
+    expect(migrado.profile?.metaMinutosSemana).toBe(150);
+    expect(migrado.profile?.somarTreinoNaMeta).toBe(false);
+    expect(migrado.meals).toHaveLength(1);
+    expect(migrado.measurements).toHaveLength(1);
+    expect(migrado.hydration[0].ml).toBe(500);
+    expect(migrado.favoritos).toEqual(['arroz_branco_cozido']);
+    expect(migrado.workouts).toEqual([]);
+    expect(salvarEstado(migrado)).toBe(true);
+    expect(carregarEstado().workouts).toEqual([]);
+  });
+
+  it('exporta e importa incluindo treinos e preservando versão atual', () => {
+    const estado = carregarEstado();
+    estado.workouts = [
+      {
+        id: 'w1',
+        date: '2026-12-25',
+        tipoId: 'caminhada',
+        nome: 'Caminhada',
+        intensidade: 'moderada',
+        duracaoMin: 30,
+        kcal: 123,
+      },
+    ];
+    const importado = importarEstado(exportarEstado(estado));
+    expect(importado.workouts[0].kcal).toBe(123);
+    expect(importado.version).toBe(2);
+  });
+});

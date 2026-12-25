@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState, Food, MealItem, TipoRefeicao } from '../types';
 import type { CapibaActions } from '../state/useCapiba';
-import { CATEGORIAS, buscarFoods, FOODS } from '../data/catalog';
+import { CATEGORIAS, buscarFoods, FOODS, FOODS_BY_ID } from '../data/catalog';
 import { fmtKcal, fmtQuantidade } from '../domain/nutrition';
 import { ItemEditor } from './ItemEditor';
 
@@ -16,27 +16,37 @@ export interface PedidoRegistro {
   seq: number;
   tipo: TipoRefeicao;
   data: string;
+  /** Quando > 0, mostra a sugestão opcional de "comer de volta" após um treino. */
+  sugestaoKcal?: number;
 }
+
+const LANCHES_SUGERIDOS = ['banana_prata', 'iogurte_grego_natural', 'maca', 'queijo_minas'];
 
 interface Props {
   state: AppState;
   actions: CapibaActions;
   pedido: PedidoRegistro;
+  onDispensarSugestao: () => void;
 }
 
-export function TabRegistrar({ state, actions, pedido }: Props) {
+export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Props) {
   const [termo, setTermo] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
   const [soFavoritos, setSoFavoritos] = useState(false);
   const [selecionado, setSelecionado] = useState<Food | null>(null);
+  const [quantidadeSugestao, setQuantidadeSugestao] = useState<number | undefined>(undefined);
   const [tipo, setTipo] = useState<TipoRefeicao>(pedido.tipo);
   const [dataRegistro, setDataRegistro] = useState(pedido.data);
   const [aviso, setAviso] = useState('');
 
-  // Sincroniza o tipo/data ao chegar pelo botão "+" de uma refeição do Hoje.
+  // Sincroniza o tipo/data ao chegar pelo botão "+" de uma refeição do Hoje
+  // ou pelo "Comer de volta" de um treino.
   useEffect(() => {
     setTipo(pedido.tipo);
     setDataRegistro(pedido.data);
+    setTermo('');
+    setCategoria(null);
+    setSoFavoritos(false);
   }, [pedido.seq]);
 
   const lista = useMemo(() => {
@@ -66,7 +76,15 @@ export function TabRegistrar({ state, actions, pedido }: Props) {
     actions.adicionarItem(dataRegistro, tipo, item);
     setAviso(`${selecionado.nome} adicionado (${fmtQuantidade(dados.quantidade)} ${dados.unidade}).`);
     setSelecionado(null);
+    setQuantidadeSugestao(undefined);
+    if (pedido.sugestaoKcal) onDispensarSugestao();
   }
+
+  const sugestao = pedido.sugestaoKcal ?? 0;
+  const mensagemReposicao =
+    state.profile?.objetivo === 'gain'
+      ? `Seu treino estimou ~${sugestao} kcal. Repor ajuda a manter o superávit — sem exagero.`
+      : `Seu treino estimou ~${sugestao} kcal. Repor é opcional e neutro: está tudo bem não repor.`;
 
   return (
     <div>
@@ -90,6 +108,34 @@ export function TabRegistrar({ state, actions, pedido }: Props) {
             <button className="icon-btn" onClick={() => setAviso('')} aria-label="Fechar aviso">
               ✕
             </button>
+          </div>
+        </div>
+      )}
+
+      {sugestao > 0 && (
+        <div className="card stack" style={{ marginTop: 12, background: 'var(--primary-soft)', borderColor: 'transparent' }}>
+          <div className="row-between">
+            <h3>🍎 Comer de volta?</h3>
+            <button className="icon-btn" onClick={onDispensarSugestao} aria-label="Sem reposição">✕</button>
+          </div>
+          <p className="small">{mensagemReposicao}</p>
+          <p className="muted small">A meta do dia não muda. Escolha um lanche ou siga seu plano:</p>
+          <div className="row wrap">
+            {LANCHES_SUGERIDOS.map((id) => {
+              const food = FOODS_BY_ID.get(id);
+              if (!food || food.kcal <= 0) return null;
+              const qtd = Math.min(400, Math.max(20, Math.round((sugestao / food.kcal) * food.base / 10) * 10));
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="chip"
+                  onClick={() => { setQuantidadeSugestao(qtd); setSelecionado(food); }}
+                >
+                  + {food.nome} (~{Math.round(food.kcal * qtd / food.base)} kcal)
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -135,7 +181,11 @@ export function TabRegistrar({ state, actions, pedido }: Props) {
             >
               {state.favoritos.includes(food.id) ? '★' : '☆'}
             </button>
-            <button className="food-row grow" onClick={() => setSelecionado(food)} type="button">
+            <button
+              className="food-row grow"
+              onClick={() => { setQuantidadeSugestao(undefined); setSelecionado(food); }}
+              type="button"
+            >
               <div>
                 <p className="nome">{food.nome}</p>
                 <p className="info">
@@ -186,10 +236,10 @@ export function TabRegistrar({ state, actions, pedido }: Props) {
 
             <ItemEditor
               food={selecionado}
-              quantidadeInicial={100}
+              quantidadeInicial={quantidadeSugestao ?? 100}
               inline
               onSalvar={salvar}
-              onCancelar={() => setSelecionado(null)}
+              onCancelar={() => { setSelecionado(null); setQuantidadeSugestao(undefined); }}
             />
           </div>
         </div>

@@ -28,8 +28,11 @@ export function calcularTDEE(profile: UserProfile): number {
   return calcularTMB(profile) * FATOR_ATIVIDADE[profile.atividade];
 }
 
-/** Retorna null no Modo Leve (sem metas restritivas). */
-export function calcularMeta(profile: UserProfile): MetaCalculada | null {
+/** Retorna null no Modo Leve (sem metas restritivas).
+ *  `gastoTreinoHoje` só é somado quando o usuário ativou explicitamente o toggle
+ *  `somarTreinoNaMeta` (desligado por padrão para evitar dupla contagem com o nível de atividade).
+ */
+export function calcularMeta(profile: UserProfile, gastoTreinoHoje = 0): MetaCalculada | null {
   if (profile.objetivo === 'light') return null;
 
   const tmb = calcularTMB(profile);
@@ -63,6 +66,10 @@ export function calcularMeta(profile: UserProfile): MetaCalculada | null {
   }
   if (profile.metaOverride?.proteina_g != null) {
     proteina_g = Math.max(profile.metaOverride.proteina_g, 0);
+  }
+
+  if (profile.somarTreinoNaMeta && gastoTreinoHoje > 0) {
+    kcal = Math.max(kcal + gastoTreinoHoje, piso);
   }
 
   let gordura_g = Math.max(0.9 * peso, 40);

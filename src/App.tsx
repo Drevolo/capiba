@@ -3,19 +3,22 @@ import type { MealItem, TipoRefeicao } from './types';
 import { FOODS_BY_ID } from './data/catalog';
 import { hojeISO } from './domain/dates';
 import { calcularMeta } from './domain/goals';
+import { resumirTreinos, treinosDoDia } from './domain/exercise';
 import { useCapiba } from './state/useCapiba';
 import { Onboarding } from './components/Onboarding';
 import { TabHoje } from './components/TabHoje';
 import { TabRegistrar, type PedidoRegistro } from './components/TabRegistrar';
+import { TabTreino } from './components/TabTreino';
 import { TabInsights } from './components/TabInsights';
 import { TabCapiba } from './components/TabCapiba';
 import { ItemEditor } from './components/ItemEditor';
 
-type Aba = 'hoje' | 'registrar' | 'insights' | 'capiba';
+type Aba = 'hoje' | 'registrar' | 'treino' | 'insights' | 'capiba';
 
 const ABAS: { id: Aba; label: string; icon: string }[] = [
   { id: 'hoje', label: 'Hoje', icon: '🏠' },
   { id: 'registrar', label: 'Registrar', icon: '➕' },
+  { id: 'treino', label: 'Treino', icon: '🚶' },
   { id: 'insights', label: 'Insights', icon: '📈' },
   { id: 'capiba', label: 'Capiba', icon: '🦫' },
 ];
@@ -40,13 +43,31 @@ export default function App() {
     );
   }
 
-  const meta = calcularMeta(state.profile);
+  const metaBase = calcularMeta(state.profile);
+  const gastoTreinoDia = resumirTreinos(treinosDoDia(state.workouts, dataSelecionada)).kcal;
+  const metaDoDia = calcularMeta(state.profile, gastoTreinoDia);
   const foodEdicao = edicao ? FOODS_BY_ID.get(edicao.item.foodId) : undefined;
 
   function abrirRegistrar(tipo?: TipoRefeicao) {
     setPedidoRegistro((p) => ({ seq: p.seq + 1, tipo: tipo ?? p.tipo, data: hojeISO() }));
     setDataSelecionada(hojeISO());
     setAba('registrar');
+  }
+
+  function comerDeVolta(kcal: number) {
+    if (state.profile?.objetivo === 'light' || kcal <= 0) return;
+    setPedidoRegistro((p) => ({
+      seq: p.seq + 1,
+      tipo: 'lanche',
+      data: hojeISO(),
+      sugestaoKcal: kcal,
+    }));
+    setDataSelecionada(hojeISO());
+    setAba('registrar');
+  }
+
+  function dispensarSugestao() {
+    setPedidoRegistro((p) => ({ ...p, sugestaoKcal: undefined }));
   }
 
   return (
@@ -63,22 +84,31 @@ export default function App() {
           <TabHoje
             state={state}
             actions={actions}
-            meta={meta}
+            meta={metaDoDia}
             data={dataSelecionada}
             onChangeData={setDataSelecionada}
             onEditarItem={(mealId, item) => setEdicao({ mealId, item })}
             onAbrirRegistrar={abrirRegistrar}
             onIrParaCapiba={() => setAba('capiba')}
+            onIrParaTreino={() => setAba('treino')}
+            onComerDeVolta={comerDeVolta}
           />
         )}
 
         {aba === 'registrar' && (
-          <TabRegistrar state={state} actions={actions} pedido={pedidoRegistro} />
+          <TabRegistrar
+            state={state}
+            actions={actions}
+            pedido={pedidoRegistro}
+            onDispensarSugestao={dispensarSugestao}
+          />
         )}
 
-        {aba === 'insights' && <TabInsights state={state} actions={actions} meta={meta} />}
+        {aba === 'treino' && <TabTreino state={state} actions={actions} onComerDeVolta={comerDeVolta} />}
 
-        {aba === 'capiba' && <TabCapiba state={state} actions={actions} meta={meta} />}
+        {aba === 'insights' && <TabInsights state={state} actions={actions} meta={metaBase} />}
+
+        {aba === 'capiba' && <TabCapiba state={state} actions={actions} meta={metaBase} />}
       </main>
 
       <nav className="bottom-nav" aria-label="Navegação principal">

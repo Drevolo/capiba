@@ -5,6 +5,7 @@ import { addDays, formatarDataBR, hojeISO } from '../domain/dates';
 import { somarNutrientes, fmtG, fmtKcal, fmtQuantidade } from '../domain/nutrition';
 import { avaliarRevisao } from '../domain/goals';
 import { estadoCompanheiro } from '../domain/companion';
+import { resumirTreinos, treinosDoDia } from '../domain/exercise';
 
 const TIPOS: { id: TipoRefeicao; label: string; emoji: string }[] = [
   { id: 'cafe', label: 'Café da manhã', emoji: '☀️' },
@@ -22,6 +23,8 @@ interface Props {
   onEditarItem: (mealId: string, item: MealItem) => void;
   onAbrirRegistrar: (tipo?: TipoRefeicao) => void;
   onIrParaCapiba: () => void;
+  onIrParaTreino: () => void;
+  onComerDeVolta: (kcal: number) => void;
 }
 
 export function TabHoje({
@@ -33,9 +36,12 @@ export function TabHoje({
   onEditarItem,
   onAbrirRegistrar,
   onIrParaCapiba,
+  onIrParaTreino,
+  onComerDeVolta,
 }: Props) {
   const mealsDoDia = state.meals.filter((m) => m.date === data);
   const total = somarNutrientes(mealsDoDia.flatMap((m) => m.items.map((i) => i.nutrients)));
+  const movimento = resumirTreinos(treinosDoDia(state.workouts, data));
   const agua = state.hydration.find((h) => h.date === data)?.ml ?? 0;
   const metaAgua = state.profile?.metaAguaMl ?? 2000;
   const companheiro = estadoCompanheiro(state, total, meta);
@@ -186,7 +192,32 @@ export function TabHoje({
         </div>
       )}
 
-      <div className="companion">
+      <div className="card stack" style={{ marginTop: 12 }}>
+        <div className="row-between">
+          <div>
+            <h3>🚶 Movimento</h3>
+            <p className="muted small" style={{ marginTop: 2 }}>
+              {movimento.quantidade === 0
+                ? 'Nenhuma atividade registrada neste dia'
+                : `${movimento.quantidade} ${movimento.quantidade === 1 ? 'atividade' : 'atividades'} · ${movimento.minutos} min · ${movimento.kcal} kcal`}
+            </p>
+          </div>
+          <button className="btn btn-sm btn-secondary" onClick={onIrParaTreino} type="button">
+            Treino
+          </button>
+        </div>
+        {movimento.kcal > 0 && objetivo !== 'light' && (
+          <button
+            className="btn btn-sm btn-ghost"
+            onClick={() => onComerDeVolta(movimento.kcal)}
+            type="button"
+          >
+            🍎 Comer de volta (opcional)
+          </button>
+        )}
+      </div>
+
+      <div className="companion" style={{ marginTop: 12 }}>
         <div className="avatar" aria-hidden="true">
           🦫
         </div>

@@ -57,6 +57,8 @@ export function Onboarding({ onConcluir }: Props) {
       metaAguaMl: 2000,
       mostrarContador: true,
       mostrarAgua: true,
+      metaMinutosSemana: 150,
+      somarTreinoNaMeta: false,
     }),
     [nome, idade, sexo, altura, peso, pesoDesejado, atividade, objetivoEfetivo, riscos],
   );

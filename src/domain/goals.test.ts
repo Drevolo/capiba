@@ -19,6 +19,8 @@ const perfilBase: UserProfile = {
   metaAguaMl: 2000,
   mostrarContador: true,
   mostrarAgua: true,
+  metaMinutosSemana: 150,
+  somarTreinoNaMeta: false,
 };
 
 describe('motor de metas', () => {
@@ -61,7 +63,19 @@ describe('motor de metas', () => {
   });
 
   it('não retorna meta calórica no modo leve', () => {
-    expect(calcularMeta({ ...perfilBase, objetivo: 'light' })).toBeNull();
+    expect(calcularMeta({ ...perfilBase, objetivo: 'light' }, 500)).toBeNull();
+  });
+
+  it('só soma gasto de treino à meta quando o toggle está ligado, respeitando o piso', () => {
+    const base = calcularMeta(perfilBase)!.kcal;
+    expect(calcularMeta(perfilBase, 300)!.kcal).toBe(base);
+    const ligado = calcularMeta({ ...perfilBase, somarTreinoNaMeta: true }, 300)!;
+    expect(ligado.kcal).toBe(base + 300);
+    const piso = calcularMeta(
+      { ...perfilBase, objetivo: 'lose', somarTreinoNaMeta: true, metaOverride: { kcal: 900 } },
+      100,
+    )!;
+    expect(piso.kcal).toBe(1600); // piso 1500 + 100 do treino
   });
 
   it('identifica flag de risco para menores e condições clínicas', () => {

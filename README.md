@@ -10,7 +10,7 @@ Roda **100% offline, sem conta e sem custo** como PWA instalável no celular pel
 ```bash
 npm install
 npm run dev        # abre o servidor local (use o IP da rede para testar no celular)
-npm test           # 19 testes unitários + integração da interface
+npm test           # 31 testes unitários + integração da interface
 npm run build      # typecheck + build de produção em dist/
 npm run preview    # serve o build de produção
 ```
@@ -32,6 +32,14 @@ npm run preview    # serve o build de produção
   detecção de plateau e reavaliação periódica da meta.
 - **Capiba**: conquistas por consistência, troca de objetivo preservando histórico, piso calórico de
   segurança, ajuste fino, exportação/importação de backup JSON e apagamento de dados.
+- **Monitoramento de exercícios**: catálogo local de 20 atividades com METs por intensidade
+  (Compendium of Physical Activities), cálculo `MET × peso × horas` (caminhada moderada 70 kg ×
+  30 min = 123 kcal), duração/distância/ritmo, ajuste manual de kcal e resumo semanal. O treino
+  **não altera a meta automaticamente** (evitando dupla contagem com o nível de atividade): ao
+  salvar, aparece o convite opcional **"Comer de volta"** com sugestões do catálogo. Há um toggle
+  desligado por padrão em *Capiba → Movimento* para somar o gasto à meta do dia, sempre
+  respeitando o piso calórico. Meta semanal de movimento editável (referência OMS: 150 min
+  moderados / 75 intensos; desligada no Modo Leve).
 
 ## Arquitetura
 
@@ -39,15 +47,18 @@ npm run preview    # serve o build de produção
 src/
 ├── data/foods.json            # catálogo (50 alimentos, base 100)
 ├── data/catalog.ts            # índice e busca sem acento
+├── data/exercises.json        # catálogo (20 atividades, METs por intensidade)
+├── data/exerciseCatalog.ts    # índice e busca de atividades
 ├── domain/nutrition.ts        # motor proporcional + arredondamento
+├── domain/exercise.ts         # cálculo por MET, equivalentes OMS, resumos semanais
 ├── domain/goals.ts            # Mifflin-St Jeor, TDEE, metas, pisos, plateau
 ├── domain/dates.ts            # datas locais e média móvel 7d
 ├── domain/companion.ts        # XP, nível, conquistas, humor
-├── storage/db.ts              # persistência localStorage versionada + backup
+├── storage/db.ts              # persistência localStorage versionada (v2) + backup
 ├── vision/analyzer.ts         # interface FoodVisionAnalyzer (ponto de extensão da LLM)
 ├── state/useCapiba.ts         # ações e estado da aplicação
-├── components/                # Onboarding, abas e editor de porção
-└── *.test.ts / *.test.tsx     # 19 testes (Vitest + Testing Library)
+├── components/                # Onboarding, abas, editor de porção e editor de treino
+└── *.test.ts / *.test.tsx     # 31 testes (Vitest + Testing Library)
 ```
 
 ## Próximo passo: sua LLM própria de fotos

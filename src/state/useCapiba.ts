@@ -6,8 +6,9 @@ import type {
   Objetivo,
   TipoRefeicao,
   UserProfile,
+  Workout,
 } from '../types';
-import { carregarEstado, exportarEstado, importarEstado, limparEstado, salvarEstado } from '../storage/db';
+import { carregarEstado, estadoInicial, exportarEstado, importarEstado, limparEstado, salvarEstado } from '../storage/db';
 import { addDays, hojeISO } from '../domain/dates';
 
 function uid(): string {
@@ -131,6 +132,28 @@ export function useCapiba() {
     });
   }, []);
 
+  const adicionarWorkout = useCallback((workout: Workout) => {
+    setState((s) => ({
+      ...s,
+      workouts: [...s.workouts, workout].sort((a, b) =>
+        b.date.localeCompare(a.date) || b.id.localeCompare(a.id),
+      ),
+    }));
+  }, []);
+
+  const editarWorkout = useCallback((id: string, workout: Workout) => {
+    setState((s) => ({
+      ...s,
+      workouts: s.workouts
+        .map((w) => (w.id === id ? workout : w))
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)),
+    }));
+  }, []);
+
+  const removerWorkout = useCallback((id: string) => {
+    setState((s) => ({ ...s, workouts: s.workouts.filter((w) => w.id !== id) }));
+  }, []);
+
   const alternarFavorito = useCallback((foodId: string) => {
     setState((s) => ({
       ...s,
@@ -159,16 +182,7 @@ export function useCapiba() {
 
   const resetar = useCallback(() => {
     limparEstado();
-    setState({
-      version: 1,
-      profile: null,
-      meals: [],
-      measurements: [],
-      hydration: [],
-      companion: { xp: 0, diasConsistentes: 0, conquistas: [] },
-      favoritos: [],
-      corrections: [],
-    });
+    setState(estadoInicial());
   }, []);
 
   return {
@@ -182,6 +196,9 @@ export function useCapiba() {
     removerItem,
     registrarPeso,
     ajustarAgua,
+    adicionarWorkout,
+    editarWorkout,
+    removerWorkout,
     alternarFavorito,
     registrarCorrecao,
     exportar,

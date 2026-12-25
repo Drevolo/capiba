@@ -103,6 +103,35 @@ export interface UserProfile {
   metaAguaMl: number;
   mostrarContador: boolean;
   mostrarAgua: boolean;
+  /** Minutos de atividade moderada por semana (referência OMS: 150). */
+  metaMinutosSemana: number;
+  /** Se true, soma o gasto de treino registrado à meta calórica do dia. */
+  somarTreinoNaMeta: boolean;
+}
+
+export type Intensidade = 'leve' | 'moderada' | 'intensa';
+
+export interface TipoExercicio {
+  id: string;
+  nome: string;
+  categoria: string;
+  met: Record<Intensidade, number>;
+  /** Atividades com distância opcional (ex.: caminhada, corrida). */
+  aceitaDistancia?: boolean;
+}
+
+export interface Workout {
+  id: string;
+  date: string; // YYYY-MM-DD
+  tipoId: string;
+  nome: string;
+  intensidade: Intensidade;
+  duracaoMin: number;
+  distanciaKm?: number;
+  kcal: number;
+  /** Quando o usuário ajustou as kcal manualmente. */
+  kcalManual?: boolean;
+  observacoes?: string;
 }
 
 export interface HydrationEntry {
@@ -133,6 +162,7 @@ export interface AppState {
   meals: Meal[];
   measurements: Measurement[];
   hydration: HydrationEntry[];
+  workouts: Workout[];
   companion: CompanionState;
   favoritos: string[];
   corrections: CorrectionRecord[];

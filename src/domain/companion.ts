@@ -1,4 +1,5 @@
 import { hojeISO, addDays } from './dates';
+import { resumirTreinos, treinosDaSemana } from './exercise';
 import type { AppState, MetaCalculada, Nutrients } from '../types';
 
 export interface EstadoCompanheiro {
@@ -32,7 +33,7 @@ export function estadoCompanheiro(
   meta: MetaCalculada | null,
 ): EstadoCompanheiro {
   const itens = state.meals.reduce((acc, m) => acc + m.items.length, 0);
-  const xp = itens * 10 + state.hydration.length * 2;
+  const xp = itens * 10 + state.hydration.length * 2 + state.workouts.length * 15;
   const nivel = Math.floor(xp / 100) + 1;
   const diasConsistentes = calcularSequencia(state);
 
@@ -52,6 +53,18 @@ export function estadoCompanheiro(
   const aguaHoje = state.hydration.find((h) => h.date === hojeISO())?.ml ?? 0;
   if (state.profile && aguaHoje >= state.profile.metaAguaMl) {
     conquistas.push({ id: 'agua', titulo: 'Hidratado', descricao: 'Meta de água do dia batida.' });
+  }
+
+  const semana = resumirTreinos(treinosDaSemana(state.workouts));
+  if (state.workouts.length >= 1) {
+    conquistas.push({ id: 'primeiro_treino', titulo: 'Primeiro movimento', descricao: 'Você registrou uma atividade.' });
+  }
+  if (semana.quantidade >= 3) {
+    conquistas.push({ id: 'tres_treinos', titulo: '3 na semana', descricao: 'Três atividades registradas nos últimos 7 dias.' });
+  }
+  const metaMin = state.profile?.metaMinutosSemana ?? 150;
+  if (state.profile?.objetivo !== 'light' && metaMin > 0 && semana.minutosEquivalentes >= metaMin) {
+    conquistas.push({ id: 'meta_movimento', titulo: 'Semana em movimento', descricao: 'Meta semanal de atividade alcançada.' });
   }
 
   let humor = 'Tô por aqui, no seu ritmo. Qual foi o primeiro registro de hoje?';

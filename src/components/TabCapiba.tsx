@@ -210,6 +210,51 @@ export function TabCapiba({ state, actions, meta }: Props) {
       </div>
 
       <div className="card stack" style={{ marginTop: 12 }}>
+        <h2>🚶 Movimento</h2>
+        {profile.objetivo === 'light' ? (
+          <p className="muted small">
+            No Modo Leve não definimos metas de minutos nem de gasto calórico. Você ainda pode
+            registrar atividades na aba Treino, livremente.
+          </p>
+        ) : (
+          <>
+            <div className="field">
+              <label htmlFor="metaMin">Meta semanal de atividade (min equivalentes)</label>
+              <input
+                id="metaMin"
+                type="number"
+                step="10"
+                min="0"
+                value={profile.metaMinutosSemana}
+                onChange={(e) =>
+                  actions.atualizarPerfil({
+                    metaMinutosSemana: Math.max(0, Math.round(Number(e.target.value) || 0)),
+                  })
+                }
+              />
+              <p className="muted small">
+                150 min moderados ou 75 min intensos por semana é a referência da OMS. Intensa
+                conta em dobro, leve pela metade. Zero desliga a meta.
+              </p>
+            </div>
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={profile.somarTreinoNaMeta}
+                onChange={(e) => actions.atualizarPerfil({ somarTreinoNaMeta: e.target.checked })}
+              />
+              Somar gasto de treino à meta calórica do dia
+            </label>
+            <p className="muted small">
+              Desligado por padrão: seu nível de atividade no onboarding já estima a rotina, e
+              somar tudo pode duplicar o gasto. Ao registrar um treino, você pode usar “Comer de
+              volta” só se quiser.
+            </p>
+          </>
+        )}
+      </div>
+
+      <div className="card stack" style={{ marginTop: 12 }}>
         <h2>💾 Seus dados</h2>
         <p className="muted small">
           Tudo fica somente neste dispositivo, sem conta e sem envio para servidores. Faça backup
