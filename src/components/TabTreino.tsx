@@ -1,3 +1,4 @@
+import { CalendarDays, History } from 'lucide-react';
 import { useState } from 'react';
 import type { AppState, Workout } from '../types';
 import type { CapibaActions } from '../state/useCapiba';
@@ -42,14 +43,14 @@ export function TabTreino({ state, actions, onComerDeVolta }: Props) {
     <div>
       <div className="header">
         <div>
-          <p className="muted small">MOVIMENTO SEM COBRANÇA</p>
+          <p className="muted small">SUA ROTINA DE MOVIMENTO</p>
           <h1>Treino</h1>
         </div>
       </div>
 
       <div className="card stack">
         <div className="row-between">
-          <h2>Últimos 7 dias</h2>
+          <h2><CalendarDays size={21} /> Últimos 7 dias</h2>
           <span className="pill">{resumo.quantidade} {resumo.quantidade === 1 ? 'atividade' : 'atividades'}</span>
         </div>
         <div className="row-between small muted">
@@ -89,7 +90,7 @@ export function TabTreino({ state, actions, onComerDeVolta }: Props) {
       </div>
 
       <div className="card stack" style={{ marginTop: 12 }}>
-        <h2>Histórico</h2>
+        <h2><History size={21} /> Histórico</h2>
         {recentes.length === 0 ? (
           <p className="muted small">
             Nenhuma atividade ainda. Caminhada, dança, musculação ou tarefas ativas — tudo conta.

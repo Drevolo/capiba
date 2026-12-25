@@ -1,3 +1,4 @@
+import { Search, Star, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState, Food, MealItem, TipoRefeicao } from '../types';
 import type { CapibaActions } from '../state/useCapiba';
@@ -137,17 +138,18 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
         </div>
       )}
 
-      <div className="spacer" />
-
-      <input
+      <div className="control">
+        <Search size={21} />
+        <input
         type="search"
-        placeholder="Buscar alimento (ex.: arroz, banana, frango)"
+        placeholder="Buscar arroz, banana, frango…"
         value={termo}
         onChange={(e) => setTermo(e.target.value)}
         aria-label="Buscar alimento"
-      />
+        />
+      </div>
 
-      <div className="row wrap" style={{ marginTop: 10 }}>
+      <div className="row wrap food-filters" style={{ marginTop: 10 }}>
         <button
           aria-pressed={soFavoritos} className={`chip ${soFavoritos ? 'active' : ''}`}
           onClick={() => setSoFavoritos(!soFavoritos)}
@@ -176,7 +178,7 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
               onClick={() => actions.alternarFavorito(food.id)}
               style={{ color: state.favoritos.includes(food.id) ? 'var(--accent)' : 'var(--muted)' }}
             >
-              {state.favoritos.includes(food.id) ? '★' : '☆'}
+              <Star size={19} fill={state.favoritos.includes(food.id) ? 'currentColor' : 'none'} />
             </button>
             <button
               className="food-row grow"
@@ -189,13 +191,14 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
                   {food.base} {food.unidade_referencia} · {food.fonte}
                 </p>
               </div>
-              <span className="pill">{fmtKcal(food.kcal)}</span>
+              <span className="pill">{fmtKcal(food.kcal)}</span><Plus size={20} />
             </button>
           </div>
         ))}
         {lista.length === 0 && (
           <div className="card center">
-            <p className="muted">Nenhum alimento encontrado.</p>
+            <p className="muted">{soFavoritos ? 'Use a estrela ao lado de um alimento para adicioná-lo aos favoritos.' : 'Nenhum alimento encontrado.'}</p>
+            <button className="btn btn-ghost" type="button" onClick={() => { setTermo(''); setCategoria(null); setSoFavoritos(false); }}>Mostrar todos os alimentos</button>
           </div>
         )}
       </div>

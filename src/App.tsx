@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { House, CirclePlus, Dumbbell, ChartNoAxesCombined, CircleUserRound, type LucideIcon } from 'lucide-react';
+import { BoasVindas, Marca } from './components/Marca';
+import { useEffect, useRef, useState } from 'react';
 import type { MealItem, TipoRefeicao } from './types';
 import { FOODS_BY_ID } from './data/catalog';
 import { hojeISO } from './domain/dates';
@@ -17,12 +19,12 @@ import { ItemEditor } from './components/ItemEditor';
 
 type Aba = 'hoje' | 'registrar' | 'treino' | 'insights' | 'capiba' | 'conta';
 
-const ABAS: { id: Exclude<Aba, 'conta'>; label: string; icon: string }[] = [
-  { id: 'hoje', label: 'Hoje', icon: '🏠' },
-  { id: 'registrar', label: 'Registrar', icon: '➕' },
-  { id: 'treino', label: 'Treino', icon: '🚶' },
-  { id: 'insights', label: 'Insights', icon: '📈' },
-  { id: 'capiba', label: 'Capiba', icon: '🦫' },
+const ABAS: { id: Exclude<Aba, 'conta'>; label: string; icon: LucideIcon }[] = [
+  { id: 'hoje', label: 'Hoje', icon: House },
+  { id: 'registrar', label: 'Registrar', icon: CirclePlus },
+  { id: 'treino', label: 'Treino', icon: Dumbbell },
+  { id: 'insights', label: 'Insights', icon: ChartNoAxesCombined },
+  { id: 'capiba', label: 'Capiba', icon: CircleUserRound },
 ];
 
 export default function App() {
@@ -34,7 +36,8 @@ function Conta({ sessao }: { sessao: ReturnType<typeof useSessao> }) {
   const actions = useCapiba(sessao.user?.id);
   const { state } = actions;
   const auth = useAuth(state, actions.substituirEstado, sessao);
-  if (!auth.user || !auth.acessoLiberado) {
+  if (!auth.user) return <BoasVindas><TabConta auth={auth} /></BoasVindas>;
+  if (!auth.acessoLiberado) {
     return (
       <div className="app-shell">
         <main className="main">
@@ -50,6 +53,10 @@ function Conta({ sessao }: { sessao: ReturnType<typeof useSessao> }) {
 function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }) {
   const { state } = actions;
   const [aba, setAba] = useState<Aba>('hoje');
+  const inicio = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    inicio.current?.scrollIntoView?.({ block: 'start' });
+  }, [aba]);
   const [dataSelecionada, setDataSelecionada] = useState(hojeISO());
   const [pedidoRegistro, setPedidoRegistro] = useState<PedidoRegistro>({
     seq: 0,
@@ -78,6 +85,7 @@ function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }
     return (
       <div className="app-shell">
         {avisos}
+        <div className="setup-logo"><Marca /></div>
         <Onboarding onConcluir={actions.salvarPerfil} auth={auth} />
       </div>
     );
@@ -110,8 +118,8 @@ function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }
   }
 
   return (
-    <div className="app-shell">
-      <main className="main">
+    <div ref={inicio} className="app-shell diary">
+      <main className="main" key={aba}>
         {avisos}
         {auth.status === 'erro' && aba !== 'conta' && (
           <div role="alert" className="notice">
@@ -165,6 +173,7 @@ function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }
       </main>
 
       <nav className="bottom-nav" aria-label="Navegação principal">
+        <Marca />
         {ABAS.map((a) => (
           <button
             key={a.id}
@@ -173,7 +182,7 @@ function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }
             type="button"
             aria-current={aba === a.id ? 'page' : undefined}
           >
-            <span className="icon" aria-hidden="true">{a.icon}</span>
+            <a.icon size={23} aria-hidden="true" />
             <span>{a.label}</span>
           </button>
         ))}

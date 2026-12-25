@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import type { AppState } from '../types';
-import { destinoConfirmacao, ehSessaoExpirada, mensagemErroAuth, supabase } from '../services/supabase';
+import { limiteDeEmail, destinoConfirmacao, ehSessaoExpirada, mensagemErroAuth, supabase } from '../services/supabase';
 import { carregarEstadoRemoto, iguais, mesclarEstados, salvarEstadoRemoto } from '../services/sync';
 import {
   importarEstado,
@@ -15,6 +15,7 @@ export type StatusSync = 'desligada' | 'sincronizado' | 'sincronizando' | 'pende
 export interface ResultadoAuth {
   ok: boolean;
   mensagem?: string;
+  limiteEmail?: boolean;
 }
 
 function ehConflito(erro: unknown): boolean {
@@ -267,7 +268,7 @@ export function useAuth(
         password: senha,
         options: { emailRedirectTo: destinoConfirmacao() },
       });
-      if (error) return { ok: false, mensagem: mensagemErroAuth(error) };
+      if (error) throw error;
       if (!data.session) {
         // Um cadastro repetido também pode retornar sucesso sem sessão.
         return {
@@ -277,7 +278,7 @@ export function useAuth(
       }
       return { ok: true };
     } catch (e) {
-      return { ok: false, mensagem: mensagemErroAuth(e) };
+      return { ok: false, limiteEmail: limiteDeEmail(e), mensagem: mensagemErroAuth(e) };
     }
   }, []);
 

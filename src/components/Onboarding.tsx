@@ -1,8 +1,16 @@
-import { useMemo, useState } from 'react';
+import { Leaf, Scale, TrendingDown, TrendingUp } from 'lucide-react';
+
+import { useMemo, useState, useRef, useEffect } from 'react';
 import type { Atividade, Objetivo, Sexo, UserProfile } from '../types';
 import type { AuthActions } from '../state/useAuth';
 import { addDays, hojeISO } from '../domain/dates';
 import { LABEL_OBJETIVO, calcularMeta, flagsDeRisco } from '../domain/goals';
+
+const iconesObjetivo = { lose: TrendingDown, gain: TrendingUp, maintain: Scale, light: Leaf };
+function IconeObjetivo({ objetivo }: { objetivo: Objetivo }) {
+  const Icone = iconesObjetivo[objetivo];
+  return <span className="goal-mark"><Icone size={22} /></span>;
+}
 
 const CONDICOES = [
   { id: 'gravidez', label: 'Gravidez ou gestante' },
@@ -26,6 +34,11 @@ interface Props {
 
 export function Onboarding({ onConcluir, auth }: Props) {
   const [passo, setPasso] = useState(0);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    titulo.current?.focus({ preventScroll: true });
+    titulo.current?.scrollIntoView?.({ block: 'start' });
+  }, [passo]);
   const [objetivo, setObjetivo] = useState<Objetivo | null>(null);
   const [condicoes, setCondicoes] = useState<string[]>([]);
   const [nome, setNome] = useState('');
@@ -129,13 +142,13 @@ export function Onboarding({ onConcluir, auth }: Props) {
   }
 
   return (
-    <div className="main">
+    <div className="main onboarding">
       <div className="header" aria-live="polite">
         <div>
           <p className="muted small">SEU PERFIL · ETAPA {passo + 1} DE 3</p>
-          <h1>{passo === 0 ? 'Qual é o seu objetivo?' : passo === 1 ? 'Sobre você' : 'Confira seu perfil'}</h1>
+          <h1 ref={titulo} tabIndex={-1}>{passo === 0 ? 'Qual é o seu objetivo?' : passo === 1 ? 'Sobre você' : 'Confira seu perfil'}</h1>
         </div>
-        <span style={{ fontSize: 32 }}>🦫</span>
+
       </div>
       <div className="step-dots" role="progressbar" aria-label="Configuração" aria-valuemin={1} aria-valuemax={3} aria-valuenow={passo + 1}>
         {[0, 1, 2].map((i) => (
@@ -146,7 +159,7 @@ export function Onboarding({ onConcluir, auth }: Props) {
       {passo === 0 && (
         <div className="stack">
           <p className="muted">Vamos montar o perfil de <strong>{auth.user?.email}</strong>. Suas respostas vão orientar o acompanhamento no Capiba.</p>
-          <div className="grade-list">
+          <div className="grade-list goals">
             {(['lose', 'gain', 'maintain', 'light'] as Objetivo[]).map((o) => (
               <button
                 key={o}
@@ -156,6 +169,7 @@ export function Onboarding({ onConcluir, auth }: Props) {
                 onClick={() => { setObjetivo(o); setErro(''); }}
                 type="button"
               >
+                <IconeObjetivo objetivo={o} />
                 <div className="titulo">{LABEL_OBJETIVO[o]}</div>
                 <div className="desc">
                   {o === 'lose' && 'Déficit moderado, proteína e hábitos sustentáveis.'}

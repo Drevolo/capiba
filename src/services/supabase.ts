@@ -75,7 +75,16 @@ function mensagemDe(erro: unknown): string {
   return String(erro);
 }
 
+export function limiteDeEmail(erro: unknown): boolean {
+  const codigo = erro && typeof erro === 'object' && 'code' in erro ? erro.code : null;
+  return codigo === 'over_email_send_rate_limit' ||
+    /email rate limit exceeded|over_email_send_rate_limit/i.test(mensagemDe(erro));
+}
+
 export function mensagemErroAuth(erro: unknown): string {
+  if (limiteDeEmail(erro)) {
+    return 'O limite de envio de emails foi atingido. Confira sua caixa de entrada e o spam. Se já confirmou o email, entre com sua senha. Para pedir outro envio, tente mais tarde.';
+  }
   const msg = mensagemDe(erro);
   if (/invalid login credentials|invalid_credentials/i.test(msg)) return 'Email ou senha incorretos.';
   if (/user already registered|user_already_exists|email_exists|email already exists/i.test(msg)) {

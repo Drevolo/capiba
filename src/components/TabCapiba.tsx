@@ -1,3 +1,4 @@
+import { Target, SlidersHorizontal, Settings2, Dumbbell, Cloud, Database } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { AppState, MetaCalculada, Objetivo } from '../types';
 import type { CapibaActions } from '../state/useCapiba';
@@ -129,7 +130,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
       </div>
 
       <div className="card stack" style={{ marginTop: 12 }}>
-        <h2>🎯 Objetivo</h2>
+        <h2><Target size={21} /> Objetivo</h2>
         <p className="muted small">Atual: {LABEL_OBJETIVO[profile.objetivo]}</p>
         <div className="grade-list">
           {OBJETIVOS.map((o) => (
@@ -150,7 +151,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
 
       {meta && (
         <div className="card stack" style={{ marginTop: 12 }}>
-          <h2>⚙️ Ajuste fino da meta</h2>
+          <h2><SlidersHorizontal size={21} /> Ajuste fino da meta</h2>
           <p className="muted small">
             Calculada: {meta.kcal} kcal · {meta.proteina_g} g proteína · piso {PISOS_CALORICOS[profile.sexo]} kcal
           </p>
@@ -194,7 +195,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
       )}
 
       <div className="card stack" style={{ marginTop: 12 }}>
-        <h2>🔧 Preferências</h2>
+        <h2><Settings2 size={21} /> Preferências</h2>
         <label className="checkbox-row">
           <input
             type="checkbox"
@@ -226,7 +227,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
       </div>
 
       <div className="card stack" style={{ marginTop: 12 }}>
-        <h2>🚶 Movimento</h2>
+        <h2><Dumbbell size={21} /> Movimento</h2>
         {profile.objetivo === 'light' ? (
           <p className="muted small">
             No Modo Leve não definimos metas de minutos nem de gasto calórico. Você ainda pode
@@ -271,7 +272,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
       </div>
 
       <div className="card stack" style={{ marginTop: 12 }}>
-        <h2>🔐 Conta e sincronização</h2>
+        <h2><Cloud size={21} /> Conta e sincronização</h2>
         <p className="muted small">
           Conectado como {auth.user?.email}.
         </p>
@@ -281,7 +282,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
       </div>
 
       <div className="card stack" style={{ marginTop: 12 }}>
-        <h2>💾 Seus dados</h2>
+        <h2><Database size={21} /> Seus dados</h2>
         <p className="muted small">
           O diário também fica salvo neste navegador. Faça backup
           antes de limpar o navegador.

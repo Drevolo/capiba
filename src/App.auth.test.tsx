@@ -274,7 +274,7 @@ it('bloqueia a interface sem Supabase configurado', async () => {
   const SemConfig = (await import('./App')).default;
   render(<SemConfig />);
   expect(screen.getByText('Login indisponível')).toBeTruthy();
-  expect(screen.queryByRole('button')).toBeNull();
+  expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', { name: 'Como funciona' })]);
   expect(screen.queryByRole('navigation')).toBeNull();
 });
 
@@ -342,5 +342,40 @@ it('não anuncia nova conta quando o cadastro retorna um usuário mascarado', as
   expect(await screen.findByText(/Se você já tem conta/)).toBeTruthy();
   expect(screen.queryByText(/Conta criada/i)).toBeNull();
   expect(screen.getByRole('button', { name: 'Entrar e sincronizar' })).toBeTruthy();
+  expect(fake.rpc).not.toHaveBeenCalled();
+});
+
+it.each([{ message: 'email rate limit exceeded' }, { code: 'over_email_send_rate_limit' }])(
+  'orienta sobre o limite de email e permite login sem reenviar o cadastro %o',
+  async error => {
+    fake.signUp.mockResolvedValueOnce({ data: { session: null }, error });
+    const user = userEvent.setup();
+    render(<AppComponent />);
+    const criar = screen.getByRole('button', { name: 'Criar conta' });
+    await user.click(criar);
+    await user.type(screen.getByLabelText('Email'), 'teste@exemplo.com');
+    await user.type(screen.getByLabelText(/Senha/), 'senha123');
+    await user.click(screen.getByRole('button', { name: 'Criar conta e sincronizar' }));
+    expect(screen.getByRole('alert').textContent).toContain('limite de envio');
+    expect(criar.hasAttribute('disabled')).toBe(true);
+    expect((screen.getByLabelText(/Senha/) as HTMLInputElement).value).toBe('');
+    await user.type(screen.getByLabelText(/Senha/), 'senha123');
+    await user.click(screen.getByRole('button', { name: 'Entrar e sincronizar' }));
+    expect(fake.signIn).toHaveBeenCalledWith({ email: 'teste@exemplo.com', password: 'senha123' });
+    expect(fake.signUp).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('apresenta o app sem acessar o diário e oculta a senha ao trocar de modo', async () => {
+  const user = userEvent.setup();
+  render(<AppComponent />);
+  await user.click(screen.getByRole('button', { name: 'Como funciona' }));
+  expect(screen.getByRole('dialog', { name: 'Como funciona' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Entendi' }));
+  await user.click(screen.getByRole('button', { name: 'Mostrar senha' }));
+  expect(screen.getByLabelText('Senha').getAttribute('type')).toBe('text');
+  await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+  expect(screen.getByLabelText('Senha').getAttribute('type')).toBe('password');
+  expect(screen.queryByRole('navigation')).toBeNull();
   expect(fake.rpc).not.toHaveBeenCalled();
 });

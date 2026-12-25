@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { Mail, LockKeyhole, Eye, EyeOff, ArrowRight, ShieldCheck, CircleUserRound } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { AuthActions, StatusSync } from '../state/useAuth';
 import { avisoRetornoEmail, sincronizacaoConfigurada } from '../services/supabase';
 
@@ -45,14 +46,24 @@ export function TabConta({
 }: Props) {
   const [modo, setModo] = useState<'entrar' | 'criar'>('entrar');
   const [email, setEmail] = useState('');
+  const [visivel, setVisivel] = useState(false);
   const [senha, setSenha] = useState('');
   const conflito = auth.conflito;
   const [erro, setErro] = useState('');
   const [mensagem, setMensagem] = useState(auth.user ? '' : avisoRetornoEmail);
   const [enviando, setEnviando] = useState(false);
 
+  const [pausaCadastro, setPausaCadastro] = useState(false);
+  useEffect(() => {
+    if (!pausaCadastro) return;
+    // Pausa local contra reenvios seguidos. A cota real é controlada pelo servidor.
+    const timer = window.setTimeout(() => setPausaCadastro(false), 60_000);
+    return () => window.clearTimeout(timer);
+  }, [pausaCadastro]);
+
   async function enviar(e: FormEvent) {
     e.preventDefault();
+    if (enviando || (modo === 'criar' && pausaCadastro)) return;
     setErro('');
     setMensagem('');
     const em = email.trim().toLowerCase();
@@ -67,8 +78,14 @@ export function TabConta({
     setEnviando(true);
     try {
       const resultado = modo === 'entrar' ? await auth.entrar(em, senha) : await auth.cadastrar(em, senha);
-      if (!resultado.ok) setErro(resultado.mensagem ?? 'Não foi possível entrar.');
-      else {
+      if (!resultado.ok) {
+        if (resultado.limiteEmail) {
+          setPausaCadastro(true);
+          setModo('entrar');
+          setSenha('');
+        }
+        setErro(resultado.mensagem ?? 'Não foi possível entrar.');
+      } else {
         setSenha('');
         if (resultado.mensagem) {
           setMensagem(resultado.mensagem);
@@ -84,10 +101,13 @@ export function TabConta({
     <div>
       <div className="header">
         <div>
-          <p className="muted small">SEU ESPAÇO</p>
-          <h1>{auth.user ? 'Sua conta' : 'Entrar no Capiba'}</h1>
+          {auth.user && <p className="muted small">SEU ESPAÇO</p>}
+          <h1>{auth.user ? 'Sua conta' : modo === 'entrar' ? 'Entrar no Capiba' : 'Crie sua conta'}</h1>
+          {!auth.user && <p className="access-sub">{modo === 'entrar'
+            ? 'Que bom ter você por aqui!'
+            : 'Comece seu diário com um perfil feito para você.'}</p>}
         </div>
-        <span style={{ fontSize: 32 }} aria-hidden="true">🔐</span>
+        {auth.user && <CircleUserRound size={32} />}
       </div>
 
       {onVoltar && (
@@ -157,21 +177,23 @@ export function TabConta({
           </div>
         </div>
       ) : (
-        <div className="card stack">
-          <div className="row" style={{ gap: 6 }}>
+        <div className="access-form">
+          <div className="switcher">
             <button
               type="button"
+              disabled={enviando}
               aria-pressed={modo === 'entrar'}
               className={`chip ${modo === 'entrar' ? 'active' : ''}`}
-              onClick={() => { setModo('entrar'); setErro(''); setMensagem(''); }}
+              onClick={() => { setModo('entrar'); setVisivel(false); setErro(''); setMensagem(''); }}
             >
               Já tenho conta
             </button>
             <button
               type="button"
+              disabled={enviando || pausaCadastro}
               aria-pressed={modo === 'criar'}
               className={`chip ${modo === 'criar' ? 'active' : ''}`}
-              onClick={() => { setModo('criar'); setErro(''); setMensagem(''); }}
+              onClick={() => { setModo('criar'); setVisivel(false); setErro(''); setMensagem(''); }}
             >
               Criar conta
             </button>
@@ -180,6 +202,7 @@ export function TabConta({
           <form onSubmit={(e) => void enviar(e)} className="stack" noValidate>
             <div className="field">
               <label htmlFor="auth-email">Email</label>
+              <div className="control"><Mail size={20} />
               <input
                 id="auth-email"
                 type="email"
@@ -188,20 +211,26 @@ export function TabConta({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="voce@exemplo.com"
                 required
-              />
+              /></div>
             </div>
             <div className="field">
-              <label htmlFor="auth-senha">Senha (mínimo 6 caracteres)</label>
+              <label htmlFor="auth-senha">Senha</label>
+              <div className="control"><LockKeyhole size={19} />
               <input
                 id="auth-senha"
-                type="password"
+                type={visivel ? 'text' : 'password'}
                 autoComplete={modo === 'entrar' ? 'current-password' : 'new-password'}
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
-                placeholder="••••••••"
+                placeholder={modo === 'criar' ? 'Mínimo de 6 caracteres' : 'Digite sua senha'}
                 required
                 minLength={6}
               />
+              <button type="button" className="reveal" onClick={() => setVisivel(!visivel)}
+                aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}>
+                {visivel ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+              </div>
             </div>
             {erro && <div role="alert" className="notice">{erro}</div>}
             {mensagem && <div role="status" className="notice info">{mensagem}</div>}
@@ -211,13 +240,13 @@ export function TabConta({
                 : modo === 'entrar'
                   ? 'Entrar e sincronizar'
                   : 'Criar conta e sincronizar'}
+              {!enviando && <ArrowRight size={20} />}
             </button>
           </form>
 
-          <p className="muted small" style={{ lineHeight: 1.5 }}>
-            {modo === 'criar'
-              ? 'Depois de entrar, você vai responder a algumas perguntas e revisar seu perfil antes de salvar.'
-              : 'Entre para acessar seu diário. Ao recarregar a página, será preciso entrar novamente.'}
+          <p className="access-note">
+            <ShieldCheck size={18} />
+            {modo === 'criar' ? 'Confirme seu email para configurar seu perfil.' : 'Sua sessão termina ao recarregar a página.'}
           </p>
         </div>
       )}

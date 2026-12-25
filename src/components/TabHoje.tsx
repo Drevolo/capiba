@@ -1,3 +1,4 @@
+import { Apple, ChevronLeft, ChevronRight, Coffee, Droplets, Dumbbell, Moon, Pencil, Plus, Sun, Trash2, type LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { AppState, MealItem, MetaCalculada, TipoRefeicao } from '../types';
 import type { CapibaActions } from '../state/useCapiba';
@@ -7,11 +8,11 @@ import { avaliarRevisao } from '../domain/goals';
 import { estadoCompanheiro } from '../domain/companion';
 import { resumirTreinos, treinosDoDia } from '../domain/exercise';
 
-const TIPOS: { id: TipoRefeicao; label: string; emoji: string }[] = [
-  { id: 'cafe', label: 'Café da manhã', emoji: '☀️' },
-  { id: 'almoco', label: 'Almoço', emoji: '🍽️' },
-  { id: 'lanche', label: 'Lanche', emoji: '🍎' },
-  { id: 'jantar', label: 'Jantar', emoji: '🌙' },
+const TIPOS: { id: TipoRefeicao; label: string; icone: LucideIcon }[] = [
+  { id: 'cafe', label: 'Café da manhã', icone: Coffee },
+  { id: 'almoco', label: 'Almoço', icone: Sun },
+  { id: 'lanche', label: 'Lanche', icone: Apple },
+  { id: 'jantar', label: 'Jantar', icone: Moon },
 ];
 
 interface Props {
@@ -85,8 +86,8 @@ export function TabHoje({
     <div>
       <div className="header">
         <div>
-          <p className="muted small">OLÁ, {state.profile?.nome.toUpperCase() ?? 'VOCÊ'}</p>
-          <h1>{data === hoje ? 'Hoje' : formatarDataBR(data)}</h1>
+          <p className="muted small">{data === hoje ? 'Hoje · ' : ''}{formatarDataBR(data)}</p>
+          <h1>Olá, {state.profile?.nome}!</h1>
         </div>
         <div className="row" style={{ gap: 4 }}>
           <button
@@ -94,7 +95,7 @@ export function TabHoje({
             aria-label="Dia anterior"
             onClick={() => onChangeData(addDays(data, -1))}
           >
-            ‹
+            <ChevronLeft size={21} />
           </button>
           {data !== hoje && (
             <button className="chip" onClick={() => onChangeData(hoje)} type="button">
@@ -108,7 +109,7 @@ export function TabHoje({
             style={{ opacity: data >= hoje ? 0.3 : 1 }}
             onClick={() => onChangeData(addDays(data, 1))}
           >
-            ›
+            <ChevronRight size={21} />
           </button>
         </div>
       </div>
@@ -134,7 +135,7 @@ export function TabHoje({
         </div>
       )}
 
-      <div className="card stack">
+      <div className="card nutrition-summary">
         {mostrarContador ? (
           <div className="ring-wrap">
             <div
@@ -160,13 +161,13 @@ export function TabHoje({
           </div>
         ) : (
           <div className="center">
-            <h2>{fmtKcal(total.kcal)}</h2>
+            <h2>Seu dia</h2>
             <p className="muted small">Contador oculto por escolha sua</p>
           </div>
         )}
 
         {meta && (
-          <div className="stack" style={{ gap: 10, marginTop: 4 }}>
+          <div className="macros">
             {barra(total.proteina_g, meta.proteina_g, 'proteina')}
             {barra(total.carboidrato_g, meta.carboidrato_g, 'carboidrato')}
             {barra(total.gordura_g, meta.gordura_g, 'gordura')}
@@ -175,16 +176,19 @@ export function TabHoje({
         )}
       </div>
 
+      <button className="btn btn-block add-meal" onClick={() => onAbrirRegistrar()} type="button">
+        <Plus size={21} /> Registrar refeição
+      </button>
       {mostrarAgua && (
-        <div className="card row-between">
+        <div className="card row-between water">
           <div>
-            <h3>💧 Água</h3>
+            <h3><Droplets size={19} /> Água</h3>
             <p className="muted small">
               {agua} / {metaAgua} ml
             </p>
           </div>
           <div className="row" style={{ gap: 6 }}>
-            <button className="chip" onClick={() => actions.ajustarAgua(data, -250)} type="button">
+            <button className="chip" title="Retirar 250 ml" onClick={() => actions.ajustarAgua(data, -250)} type="button">
               −250
             </button>
             <button
@@ -198,13 +202,14 @@ export function TabHoje({
               +500
             </button>
           </div>
+          {metaAgua > 0 && <progress aria-label="Água consumida" value={Math.min(agua, metaAgua)} max={metaAgua} />}
         </div>
       )}
 
       <div className="card stack" style={{ marginTop: 12 }}>
         <div className="row-between">
           <div>
-            <h3>🚶 Movimento</h3>
+            <h3><Dumbbell size={19} /> Movimento</h3>
             <p className="muted small" style={{ marginTop: 2 }}>
               {movimento.quantidade === 0
                 ? 'Nenhuma atividade registrada neste dia'
@@ -252,7 +257,7 @@ export function TabHoje({
             <div className="meal-block" key={tipo.id}>
               <div className="meal-head">
                 <div className="row" style={{ gap: 6 }}>
-                  <span>{tipo.emoji}</span>
+                  <tipo.icone size={20} />
                   <h3>{tipo.label}</h3>
                 </div>
                 <div className="row" style={{ gap: 4 }}>
@@ -279,16 +284,12 @@ export function TabHoje({
                       className="icon-btn"
                       aria-label={`Editar ${item.nome}`}
                       onClick={() => onEditarItem(meal.id, item)}
-                    >
-                      ✎
-                    </button>
+                    ><Pencil size={18} /></button>
                     <button
                       className="icon-btn"
                       aria-label={`Remover ${item.nome}`}
                       onClick={() => actions.removerItem(meal.id, item.id)}
-                    >
-                      🗑
-                    </button>
+                    ><Trash2 size={18} /></button>
                   </div>
                 </div>
               ))}
@@ -306,19 +307,10 @@ export function TabHoje({
         })}
       </div>
 
-      <button
-        className="btn btn-block"
-        style={{ marginTop: 12 }}
-        onClick={() => onAbrirRegistrar()}
-        type="button"
-      >
-        📷 Registrar refeição
-      </button>
       <p className="muted small center" style={{ marginTop: 8 }}>
-        Registro pelo catálogo local, com cálculo proporcional por 100 g / 100 ml.{' '}
         {sincronizado
           ? 'Seus dados ficam neste dispositivo e são sincronizados com sua conta.'
-          : 'Seus dados ficam somente neste dispositivo.'}
+          : 'Confira o estado da sincronização em Capiba.'}
       </p>
     </div>
   );

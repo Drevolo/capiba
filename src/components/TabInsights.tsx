@@ -1,3 +1,4 @@
+import { Scale, CalendarCheck, Dumbbell, Target } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { AppState, MetaCalculada } from '../types';
 import type { CapibaActions } from '../state/useCapiba';
@@ -92,14 +93,14 @@ export function TabInsights({ state, actions, meta }: Props) {
     <div>
       <div className="header">
         <div>
-          <p className="muted small">SEM NÚMEROS PUNITIVOS</p>
+          <p className="muted small">SUA EVOLUÇÃO</p>
           <h1>Insights</h1>
         </div>
       </div>
 
       <div className="card stack">
         <div className="row-between">
-          <h2>⚖️ Peso</h2>
+          <h2><Scale size={21} /> Peso</h2>
           {media7 != null && <span className="pill">média 7d: {media7.toFixed(1).replace('.', ',')} kg</span>}
         </div>
         <p className="muted small">
@@ -148,7 +149,7 @@ export function TabInsights({ state, actions, meta }: Props) {
 
       <div className="card">
         <div className="row-between">
-          <h2>🔥 Consistência</h2>
+          <h2><CalendarCheck size={21} /> Consistência</h2>
           <span className="pill accent">{diasConsistentes}/7 dias</span>
         </div>
         <p className="muted small" style={{ marginTop: 4 }}>
@@ -169,7 +170,7 @@ export function TabInsights({ state, actions, meta }: Props) {
 
       <div className="card">
         <div className="row-between">
-          <h2>🚶 Movimento da semana</h2>
+          <h2><Dumbbell size={21} /> Movimento da semana</h2>
           <span className="pill accent">{semanaTreino.minutos} min</span>
         </div>
         <p className="muted small" style={{ marginTop: 4 }}>
@@ -191,7 +192,7 @@ export function TabInsights({ state, actions, meta }: Props) {
 
       {meta && (
         <div className="card">
-          <h2>🎯 Sua meta atual</h2>
+          <h2><Target size={21} /> Sua meta atual</h2>
           <div className="row-between small" style={{ marginTop: 10 }}>
             <span className="muted">Energia</span>
             <span className="bold">{meta.kcal} kcal</span>
