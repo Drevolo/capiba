@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
+import { configurarPerfil as concluirOnboarding, preencherPerfil } from './testPerfil';
 
 vi.mock('./state/useAuth', () => ({
+  useSessao: () => ({ user: { id: 'teste' } }),
   useAuth: () => ({ user: { id: 'teste', email: 'teste@exemplo.com' }, acessoLiberado: true }),
 }));
 
@@ -14,12 +16,6 @@ beforeEach(() => {
 
 function nav(): HTMLElement {
   return screen.getByRole('navigation', { name: 'Navegação principal' });
-}
-
-async function concluirOnboarding(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'Continuar' }));
-  await user.click(screen.getByRole('button', { name: 'Continuar' }));
-  await user.click(screen.getByRole('button', { name: 'Começar no Capiba' }));
 }
 
 describe('fluxo principal do Capiba', () => {
@@ -111,11 +107,11 @@ describe('fluxo principal do Capiba', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await preencherPerfil(user);
     await user.clear(screen.getByLabelText('Peso que você busca (kg)'));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByText('Informe um peso desejado entre 25 e 300 kg.')).toBeTruthy();
-    expect(JSON.parse(localStorage.getItem('capiba.state.v1') ?? '{}').profile ?? null).toBeNull();
+    expect(JSON.parse(localStorage.getItem('capiba.state.v1.teste') ?? '{}').profile ?? null).toBeNull();
 
     await user.type(screen.getByLabelText('Peso que você busca (kg)'), '500');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -145,16 +141,16 @@ describe('fluxo principal do Capiba', () => {
 
 
 it('mostra aviso antes da configuração sem sobrescrever o diário ilegível', () => {
-  localStorage.setItem('capiba.state.v1', '{erro');
+  localStorage.setItem('capiba.state.v1.teste', '{erro');
   render(<App />);
   expect(screen.getByRole('alert').textContent).toContain('diário local');
-  expect(localStorage.getItem('capiba.state.v1')).toBe('{erro');
+  expect(localStorage.getItem('capiba.state.v1.teste')).toBe('{erro');
 });
 
 it('rejeita idade fracionária na configuração', async () => {
   const user = userEvent.setup();
   render(<App />);
-  await user.click(screen.getByRole('button', { name: 'Continuar' }));
+  await preencherPerfil(user);
   const idade = screen.getByLabelText('Idade');
   await user.clear(idade);
   await user.type(idade, '18.5');

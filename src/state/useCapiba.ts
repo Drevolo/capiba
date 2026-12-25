@@ -23,17 +23,17 @@ function uid(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function useCapiba() {
-  const [inicial] = useState(() => carregarEstadoComAviso());
+export function useCapiba(userId?: string) {
+  const [inicial] = useState(() => userId ? carregarEstadoComAviso(userId) : { state: estadoInicial(), corrompido: false });
   const [state, setState] = useState<AppState>(inicial.state);
   const [estadoCorrompido, setEstadoCorrompido] = useState(inicial.corrompido);
   const [erroPersistencia, setErroPersistencia] = useState(false);
 
   useEffect(() => {
     if (state === inicial.state) return;
-    const ok = salvarEstado(state);
+    const ok = salvarEstado(state, userId);
     setErroPersistencia(!ok);
-  }, [state, inicial]);
+  }, [state, inicial, userId]);
 
   /** Toda alteração local carrega um novo timestamp para ordenar conflitos no sync. */
   const alterar = useCallback((fn: (atual: AppState) => AppState) => {
@@ -207,10 +207,10 @@ export function useCapiba() {
   }, []);
 
   const resetar = useCallback(() => {
-    limparEstado();
+    limparEstado(userId);
     setState({ ...estadoInicial(), atualizadoEm: agoraISO() });
     setEstadoCorrompido(false);
-  }, []);
+  }, [userId]);
 
   return {
     state,

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { configurarPerfil } from './testPerfil';
+
 const fake = vi.hoisted(() => ({
   session: null as { expires_at?: number; user: { id: string; email: string } } | null,
   listeners: [] as Array<(event: string, session: unknown) => void>,
@@ -75,11 +77,6 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function configurarPerfil(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: 'Continuar' }));
-  await user.click(screen.getByRole('button', { name: 'Continuar' }));
-  await user.click(screen.getByRole('button', { name: 'Começar no Capiba' }));
-}
 
 describe('tela de login e conta (Supabase configurado)', () => {
   it('entra com email/senha, sincroniza sem persistir token e permite sair', async () => {
@@ -144,6 +141,10 @@ describe('tela de login e conta (Supabase configurado)', () => {
 
     expect(fake.signUp).toHaveBeenCalledWith({ email: 'nova@exemplo.com', password: 'senha123' });
     expect(await screen.findByText(/Confirme seu email/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull();
+    await user.type(screen.getByLabelText(/Senha/), 'senha123');
+    await user.click(screen.getByRole('button', { name: 'Entrar e sincronizar' }));
+    expect(await screen.findByRole('heading', { name: 'Qual é o seu objetivo?' })).toBeTruthy();
   });
 
   it('força novo login quando a sessão expira durante a sincronização', async () => {
@@ -172,10 +173,12 @@ const revisaoServidor = '2026-12-25T10:00:00.123456+00:00';
 
 it('não envia um diário vinculado a outra conta', async () => {
   localStorage.setItem('capiba.conta.v1', 'outra-conta');
+  localStorage.setItem('capiba.state.v1', 'diário de outra pessoa');
   fake.session = sessao;
   render(<AppComponent />);
-  expect(await screen.findByText(/pertence a outra conta/)).toBeTruthy();
-  expect(fake.rpc).not.toHaveBeenCalled();
+  expect(await screen.findByRole('heading', { name: 'Qual é o seu objetivo?' })).toBeTruthy();
+  expect(localStorage.getItem('capiba.state.v1')).toBe('diário de outra pessoa');
+  expect(JSON.stringify(fake.rpc.mock.calls)).not.toContain('diário de outra pessoa');
 });
 
 it('preserva a base após recarregar e exige escolha antes de gravar um conflito', async () => {
@@ -203,12 +206,12 @@ it('refaz a leitura após conflito de versão e aceita a resposta confirmada', a
     .mockResolvedValueOnce({ error: { message: 'CONFLITO_SINCRONIZACAO' } })
     .mockResolvedValueOnce({ data: { ...estadoInicial(), favoritos: ['banana_prata'], revisaoServidor } });
   render(<AppComponent />);
-  await waitFor(() => expect(JSON.parse(localStorage.getItem('capiba.state.v1')!).favoritos).toEqual(['banana_prata']));
+  await waitFor(() => expect(JSON.parse(localStorage.getItem('capiba.state.v1.user-1')!).favoritos).toEqual(['banana_prata']));
   expect(fake.rpc.mock.calls.map(c => c[0])).toEqual(['capiba_load_state', 'capiba_save_state', 'capiba_load_state']);
 });
 
 it('envia também a alteração feita enquanto aguardava a confirmação', async () => {
-  const { useAuth } = await import('./state/useAuth');
+  const { useAuth, useSessao } = await import('./state/useAuth');
   const { estadoInicial } = await import('./storage/db');
   const inicio = estadoInicial();
   const novo = { ...inicio, favoritos: ['banana_prata'] };
@@ -217,7 +220,7 @@ it('envia também a alteração feita enquanto aguardava a confirmação', async
   let confirmar!: () => void;
   fake.rpc.mockResolvedValueOnce({ data: null }).mockImplementationOnce(() =>
     new Promise(resolve => { confirmar = () => resolve({ data: { ...inicio, revisaoServidor } }); }));
-  const { rerender, result } = renderHook(estado => useAuth(estado, aplicar), { initialProps: inicio });
+  const { rerender, result } = renderHook(estado => useAuth(estado, aplicar, useSessao()), { initialProps: inicio });
   await waitFor(() => expect(fake.rpc).toHaveBeenCalledTimes(2));
   rerender(novo);
   fake.remote = { ...inicio, revisaoServidor };
@@ -246,14 +249,15 @@ it('bloqueia o diário salvo ao recarregar e só reabre após autenticação', a
   const tela = render(<AppComponent />);
   await configurarPerfil(user);
   expect(screen.getByRole('navigation')).toBeTruthy();
-  const diario = localStorage.getItem('capiba.state.v1');
+  const diario = localStorage.getItem('capiba.state.v1.user-1');
+  expect(diario).toContain('Gabriel');
   tela.unmount();
   fake.session = null;
   render(<AppComponent />);
   expect(await screen.findByRole('heading', { name: 'Entrar no Capiba' })).toBeTruthy();
   expect(screen.queryByRole('navigation')).toBeNull();
   expect(screen.queryByText(/Continuar sem conta/)).toBeNull();
-  expect(localStorage.getItem('capiba.state.v1')).toBe(diario);
+  expect(localStorage.getItem('capiba.state.v1.user-1')).toBe(diario);
   await user.type(screen.getByLabelText('Email'), 'teste@exemplo.com');
   await user.type(screen.getByLabelText(/Senha/), 'senha123');
   await user.click(screen.getByRole('button', { name: 'Entrar e sincronizar' }));
@@ -277,4 +281,49 @@ it('bloqueia a sessão vencida mesmo sem sincronização', async () => {
   await waitFor(() => expect(fake.signOut).toHaveBeenCalled());
   expect(screen.getByRole('heading', { name: 'Entrar no Capiba' })).toBeTruthy();
   expect(fake.rpc).not.toHaveBeenCalled();
+});
+
+it('cria um perfil pelas respostas e mantém os perfis separados no mesmo navegador', async () => {
+  const user = userEvent.setup();
+  fake.signUp.mockImplementationOnce(async () => {
+    fake.session = sessao;
+    notificar('SIGNED_IN', sessao);
+    return { data: { session: sessao }, error: null };
+  });
+  render(<AppComponent />);
+  await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+  await user.type(screen.getByLabelText('Email'), sessao.user.email);
+  await user.type(screen.getByLabelText(/Senha/), 'senha123');
+  await user.click(screen.getByRole('button', { name: 'Criar conta e sincronizar' }));
+  await user.click(await screen.findByRole('button', { name: 'Continuar' }));
+  expect(screen.getByRole('alert').textContent).toContain('Escolha seu objetivo');
+  await configurarPerfil(user);
+  await waitFor(() => expect(fake.remote).toMatchObject({
+    profile: { nome: 'Gabriel', idade: 30, sexo: 'f', altura_cm: 165, atividade: 'leve',
+      objetivo: 'lose', peso_atual_kg: 70, peso_desejado_kg: 62, onboarded: true },
+    measurements: [{ peso_kg: 70 }],
+  }));
+  fake.remote = null;
+  act(() => notificar('SIGNED_IN', { user: { id: 'user-2', email: 'novo@exemplo.com' } }));
+  await user.click(await screen.findByRole('button', { name: /Manter peso/ }));
+  await user.click(screen.getByRole('button', { name: 'Continuar' }));
+  expect((screen.getByLabelText('Como podemos te chamar?') as HTMLInputElement).value).toBe('');
+  expect((screen.getByLabelText('Peso atual (kg)') as HTMLInputElement).value).toBe('');
+  expect(screen.queryByLabelText('Peso que você busca (kg)')).toBeNull();
+  expect(localStorage.getItem('capiba.state.v1.user-1')).toContain('Gabriel');
+  expect(fake.remote).not.toMatchObject({ profile: { nome: 'Gabriel' } });
+});
+
+it('restaura o perfil da conta em outro aparelho sem repetir as perguntas', async () => {
+  const user = userEvent.setup();
+  fake.session = sessao;
+  const tela = render(<AppComponent />);
+  await configurarPerfil(user);
+  await waitFor(() => expect(fake.remote).toMatchObject({ profile: { onboarded: true } }));
+  tela.unmount();
+  localStorage.clear();
+  render(<AppComponent />);
+  expect(await screen.findByRole('navigation')).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Qual é o seu objetivo?' })).toBeNull();
+  expect(localStorage.getItem('capiba.state.v1.user-1')).toContain('Gabriel');
 });

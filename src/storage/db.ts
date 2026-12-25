@@ -3,16 +3,6 @@ import type { AppState, CompanionState } from '../types';
 const CHAVE = 'capiba.state.v1';
 const DONO = 'capiba.conta.v1';
 
-// O diário permanece acessível offline após sair, mas não migra para outra conta.
-export function vincularDiario(userId: string): void {
-  const base = localStorage.getItem(CHAVE_BASE);
-  const anterior = localStorage.getItem(DONO) ?? (base && JSON.parse(base).userId);
-  if (anterior && anterior !== userId) {
-    throw new Error('Este diário pertence a outra conta. Saia e entre na conta original ou use outro perfil do navegador.');
-  }
-  localStorage.setItem(DONO, userId);
-}
-
 const CHAVE_BASE = 'capiba.sync-base.v1';
 const RECUPERACAO = 'capiba.recuperacao.v1';
 const CHAVE_CORROMPIDO = 'capiba.estado.corrompido.v1';
@@ -244,22 +234,39 @@ function normalizar(parsed: Partial<AppState>): AppState {
   };
 }
 
+// As chaves antigas continuam acessíveis somente ao dono identificado.
+// Um diário antigo sem vínculo não é atribuído automaticamente a um novo cadastro.
+function chave(nome: string, userId?: string): string {
+  if (!userId) return nome;
+  const dono = localStorage.getItem(DONO);
+  if (dono === userId) return nome;
+  if (!dono) {
+    const base = localStorage.getItem(CHAVE_BASE);
+    if (base) {
+      try {
+        if (JSON.parse(base)?.userId === userId) return nome;
+      } catch { /* Não associar uma base ilegível. */ }
+    }
+  }
+  return nome + '.' + userId;
+}
+
 /** Carrega o estado local e sinaliza se o conteúdo salvo estava corrompido (preservando cópia). */
-export function carregarEstadoComAviso(): { state: AppState; corrompido: boolean } {
+export function carregarEstadoComAviso(userId?: string): { state: AppState; corrompido: boolean } {
   try {
-    const bruto = localStorage.getItem(CHAVE);
+    const bruto = localStorage.getItem(chave(CHAVE, userId));
     if (bruto === null) {
-      if (localStorage.getItem(CHAVE_BASE)) localStorage.setItem(RECUPERACAO, '1');
+      if (localStorage.getItem(chave(CHAVE_BASE, userId))) localStorage.setItem(chave(RECUPERACAO, userId), '1');
       return { state: estadoInicial(), corrompido: false };
     }
     return { state: normalizar(validar(JSON.parse(bruto))), corrompido: false };
   } catch {
     try {
-      const bruto = localStorage.getItem(CHAVE);
+      const bruto = localStorage.getItem(chave(CHAVE, userId));
       // Um diário ilegível nunca representa exclusões intencionais.
-      localStorage.setItem(RECUPERACAO, '1');
-      if (bruto !== null && localStorage.getItem(CHAVE_CORROMPIDO) !== bruto) {
-        localStorage.setItem(CHAVE_CORROMPIDO, bruto);
+      localStorage.setItem(chave(RECUPERACAO, userId), '1');
+      if (bruto !== null && localStorage.getItem(chave(CHAVE_CORROMPIDO, userId)) !== bruto) {
+        localStorage.setItem(chave(CHAVE_CORROMPIDO, userId), bruto);
       }
     } catch {
       // armazenamento bloqueado: nada a preservar
@@ -275,8 +282,8 @@ export function carregarEstado(): AppState {
 /** Último estado confirmado pela conta, usado como base para mesclagem de três vias. */
 export function salvarBaseSincronizacao(userId: string, state: AppState): void {
   try {
-    localStorage.setItem(CHAVE_BASE, JSON.stringify({ userId, state }));
-    localStorage.removeItem(RECUPERACAO);
+    localStorage.setItem(chave(CHAVE_BASE, userId), JSON.stringify({ userId, state }));
+    localStorage.removeItem(chave(RECUPERACAO, userId));
   } catch {
     throw new Error('Sem espaço para guardar a base da sincronização. Exporte um backup e libere espaço.');
   }
@@ -284,8 +291,8 @@ export function salvarBaseSincronizacao(userId: string, state: AppState): void {
 
 export function carregarBaseSincronizacao(userId: string): AppState | null {
   try {
-    if (localStorage.getItem(RECUPERACAO)) return null;
-    const bruto = localStorage.getItem(CHAVE_BASE);
+    if (localStorage.getItem(chave(RECUPERACAO, userId))) return null;
+    const bruto = localStorage.getItem(chave(CHAVE_BASE, userId));
     if (!bruto) return null;
     const parsed: unknown = JSON.parse(bruto);
     if (!ehObjeto(parsed) || parsed.userId !== userId) return null;
@@ -295,34 +302,34 @@ export function carregarBaseSincronizacao(userId: string): AppState | null {
   }
 }
 
-export function limparBaseSincronizacao(): void {
+export function limparBaseSincronizacao(userId: string): void {
   try {
-    localStorage.removeItem(CHAVE_BASE);
+    localStorage.removeItem(chave(CHAVE_BASE, userId));
   } catch {
     // ignorado
   }
 }
 
-export function salvarEstado(state: AppState): boolean {
+export function salvarEstado(state: AppState, userId?: string): boolean {
   try {
     validar(state);
-    const anterior = localStorage.getItem(CHAVE);
+    const anterior = localStorage.getItem(chave(CHAVE, userId));
     if (anterior !== null) {
       try { validar(JSON.parse(anterior)); }
       catch {
-        if (!localStorage.getItem(RECUPERACAO) || localStorage.getItem(CHAVE_CORROMPIDO) !== anterior) return false;
+        if (!localStorage.getItem(chave(RECUPERACAO, userId)) || localStorage.getItem(chave(CHAVE_CORROMPIDO, userId)) !== anterior) return false;
       }
     }
-    localStorage.setItem(CHAVE, JSON.stringify(state));
+    localStorage.setItem(chave(CHAVE, userId), JSON.stringify(state));
     return true;
   } catch {
     return false;
   }
 }
 
-export function limparEstado(): void {
+export function limparEstado(userId?: string): void {
   try {
-    localStorage.removeItem(CHAVE);
+    localStorage.removeItem(chave(CHAVE, userId));
   } catch {
     // ignorado
   }

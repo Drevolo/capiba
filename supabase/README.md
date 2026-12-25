@@ -34,11 +34,13 @@ A mudança de assinatura exige atualização coordenada dos clientes. Recarregue
 - `revisaoServidor` é a versão de gravação. O cliente devolve o valor original com os
   microssegundos. Somente a primeira gravação admite uma revisão nula. A função serializa
   gravações da mesma conta. Uma revisão desatualizada provoca nova leitura, até três tentativas.
-- O navegador guarda o último estado confirmado em `capiba.sync-base.v1`. Com essa base,
+- O navegador guarda o último estado confirmado em uma chave por conta. Com essa base,
   a mesclagem diferencia remoções de inclusões. Sem base, preserva registros dos dois lados.
   Conflitos no mesmo campo do perfil ou no mesmo registro aguardam escolha na tela da conta.
 - Sair preserva o diário e o vínculo local com a conta. O login fica na memória da aba.
-  Para outro usuário, use outro perfil do navegador. Os dados permanecem no armazenamento do navegador após sair.
+  Cada conta nova usa chaves locais com o ID do usuário como sufixo. Os registros antigos
+  continuam disponíveis para a conta identificada pelo vínculo ou pela base de sincronização.
+  Registros sem dono identificado são preservados em separado e não entram no novo cadastro.
 - As tabelas têm RLS e acesso direto revogado para os papéis da aplicação. As funções
   `security definer` usam caminhos de busca vazios, nomes qualificados e `auth.uid()`.
   O cliente usa somente a chave pública. Nunca inclua uma chave administrativa no build.

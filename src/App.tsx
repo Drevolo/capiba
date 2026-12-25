@@ -5,7 +5,7 @@ import { hojeISO } from './domain/dates';
 import { calcularMeta } from './domain/goals';
 import { resumirTreinos, treinosDoDia } from './domain/exercise';
 import { useCapiba, type CapibaActions } from './state/useCapiba';
-import { useAuth, type AuthActions } from './state/useAuth';
+import { useAuth, useSessao, type AuthActions } from './state/useAuth';
 import { Onboarding } from './components/Onboarding';
 import { TabHoje } from './components/TabHoje';
 import { TabRegistrar, type PedidoRegistro } from './components/TabRegistrar';
@@ -26,9 +26,14 @@ const ABAS: { id: Exclude<Aba, 'conta'>; label: string; icon: string }[] = [
 ];
 
 export default function App() {
-  const actions = useCapiba();
+  const sessao = useSessao();
+  return <Conta key={sessao.user?.id ?? 'login'} sessao={sessao} />;
+}
+
+function Conta({ sessao }: { sessao: ReturnType<typeof useSessao> }) {
+  const actions = useCapiba(sessao.user?.id);
   const { state } = actions;
-  const auth = useAuth(state, actions.substituirEstado);
+  const auth = useAuth(state, actions.substituirEstado, sessao);
   if (!auth.user || !auth.acessoLiberado) {
     return (
       <div className="app-shell">
@@ -58,8 +63,7 @@ function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }
       {actions.estadoCorrompido && (
         <div role="alert" className="notice">
           Não foi possível ler o diário local. Antes de registrar novos dados, recupere seu
-          backup JSON em Capiba → Seus dados. Se possível, o app guarda uma cópia em
-          <code> capiba.estado.corrompido.v1</code>.
+          backup JSON em Capiba → Seus dados. Se houver espaço, o app guarda uma cópia separada no navegador.
         </div>
       )}
       {actions.erroPersistencia && (

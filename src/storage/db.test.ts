@@ -159,7 +159,7 @@ describe('migração e persistência', () => {
     expect(carregarBaseSincronizacao('user-a')?.favoritos).toEqual(['banana_prata']);
     expect(carregarBaseSincronizacao('user-b')).toBeNull();
 
-    limparBaseSincronizacao();
+    limparBaseSincronizacao('user-a');
     expect(carregarBaseSincronizacao('user-a')).toBeNull();
   });
 });

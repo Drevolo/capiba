@@ -70,7 +70,10 @@ export function TabConta({
       if (!resultado.ok) setErro(resultado.mensagem ?? 'Não foi possível entrar.');
       else {
         setSenha('');
-        if (resultado.mensagem) setMensagem(resultado.mensagem);
+        if (resultado.mensagem) {
+          setMensagem(resultado.mensagem);
+          setModo('entrar');
+        }
       }
     } finally {
       setEnviando(false);
@@ -212,7 +215,9 @@ export function TabConta({
           </form>
 
           <p className="muted small" style={{ lineHeight: 1.5 }}>
-            Entre ou crie uma conta para acessar seu diário. Ao recarregar a página, será preciso entrar novamente.
+            {modo === 'criar'
+              ? 'Depois de entrar, você vai responder a algumas perguntas e revisar seu perfil antes de salvar.'
+              : 'Entre para acessar seu diário. Ao recarregar a página, será preciso entrar novamente.'}
           </p>
         </div>
       )}

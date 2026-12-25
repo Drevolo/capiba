@@ -4,7 +4,6 @@ import type { AppState } from '../types';
 import { ehSessaoExpirada, mensagemErroAuth, supabase } from '../services/supabase';
 import { carregarEstadoRemoto, iguais, mesclarEstados, salvarEstadoRemoto } from '../services/sync';
 import {
-  vincularDiario,
   importarEstado,
   salvarEstado,
   carregarBaseSincronizacao,
@@ -28,123 +27,14 @@ function ehConflito(erro: unknown): boolean {
   return /CONFLITO_SINCRONIZACAO/i.test(msg);
 }
 
-/** O diário só é liberado após autenticação e sincronização inicial da mesma conta. */
-export function useAuth(state: AppState, substituirEstado: (novo: AppState) => void) {
+export function useSessao() {
   const [user, setUser] = useState<User | null>(null);
-  const [contaLiberada, setContaLiberada] = useState<string | null>(null);
-  const [status, setStatus] = useState<StatusSync>('desligada');
-  const [erroSync, setErroSync] = useState('');
-  const [sincronizando, setSincronizando] = useState(false);
-
-  const stateRef = useRef(state);
-  stateRef.current = state;
-  const ultimoSalvoRef = useRef('');
-  const contaAtivaRef = useRef<string | null>(null);
-  const geracao = useRef(0);
-  const ocupado = useRef(false);
-  const repetir = useRef(false);
-  type Escolha = 'local' | 'remoto';
-  const escolhas = useRef(new Map<string, Escolha>());
-  const [conflito, setConflito] = useState<{
-    id: string; grupo: string; chave: string; local: unknown; remoto: unknown;
-  } | null>(null);
-
   const encerrarSessaoExpirada = useCallback((erro: unknown): boolean => {
     if (!ehSessaoExpirada(erro)) return false;
     void supabase?.auth.signOut({ scope: 'local' });
     setUser(null);
     return true;
   }, []);
-
-  /**
-   * Ciclo único de sincronização (login, edição, botão manual e reconexão):
-   * baixa o remoto, mescla de três vias com a última base conhecida e grava de forma atômica.
-   * Nunca sobrescreve o banco às cegas, mesmo quando outro dispositivo editou antes.
-   */
-  const sincronizar = useCallback(
-    async (forcar = false): Promise<void> => {
-      const userId = contaAtivaRef.current;
-      const ciclo = geracao.current;
-      if (!supabase || !userId) return;
-      if (ocupado.current) {
-        repetir.current = true;
-        return;
-      }
-      if (!forcar && JSON.stringify(stateRef.current) === ultimoSalvoRef.current) return;
-      if (!navigator.onLine) {
-        setStatus('pendente');
-        return;
-      }
-
-      ocupado.current = true;
-      setSincronizando(true);
-      setStatus('sincronizando');
-      setErroSync('');
-      setConflito(null);
-      try {
-        vincularDiario(userId);
-        for (let tentativa = 0; tentativa < 3; tentativa++) {
-          try {
-            const base = carregarBaseSincronizacao(userId);
-            const leitura = await carregarEstadoRemoto(supabase);
-            if (geracao.current !== ciclo) return;
-            const remoto = leitura?.estado ?? null;
-            const local = stateRef.current;
-            const combinado = mesclarEstados(local, remoto, base, (grupo, chave, l, r) => {
-              const id = JSON.stringify([grupo, chave, l, r]);
-              const escolha = escolhas.current.get(id);
-              if (escolha) return escolha;
-              setConflito({ id, grupo, chave, local: l, remoto: r });
-              throw new Error('Escolha qual versão manter para continuar a sincronização.');
-            });
-            // Verifica o estado inteiro antes de substituir dados no servidor.
-            const mesclado = importarEstado(JSON.stringify(combinado));
-            const confirmado = remoto && iguais(mesclado, remoto)
-              ? remoto
-              : await salvarEstadoRemoto(supabase, mesclado, leitura?.revisao ?? null);
-            if (geracao.current !== ciclo) return;
-
-            const atual = stateRef.current;
-            const proximo = atual === local ? confirmado
-              : mesclarEstados(atual, confirmado, local, () => 'local');
-            // A base nunca deve avançar além do diário que sobrevive à recarga.
-            if (!salvarEstado(proximo)) throw new Error('Não foi possível salvar o diário neste aparelho.');
-            salvarBaseSincronizacao(userId, confirmado);
-            ultimoSalvoRef.current = JSON.stringify(confirmado);
-            escolhas.current.clear();
-            if (!iguais(proximo, atual)) {
-              stateRef.current = proximo;
-              substituirEstado(proximo);
-            } else if (iguais(proximo, confirmado)) {
-              ultimoSalvoRef.current = JSON.stringify(atual);
-            }
-            repetir.current = !iguais(proximo, confirmado);
-            setContaLiberada(userId);
-            setStatus(repetir.current ? 'pendente' : 'sincronizado');
-            return;
-          } catch (e) {
-            if (geracao.current !== ciclo) return;
-            if (tentativa < 2 && ehConflito(e)) continue;
-            throw e;
-          }
-        }
-      } catch (e) {
-        if (geracao.current !== ciclo || encerrarSessaoExpirada(e)) return;
-        setErroSync(mensagemErroAuth(e));
-        setStatus(navigator.onLine ? 'erro' : 'pendente');
-      } finally {
-        if (geracao.current === ciclo) {
-          ocupado.current = false;
-          setSincronizando(false);
-          if (repetir.current) {
-            repetir.current = false;
-            void sincronizar(true);
-          }
-        }
-      }
-    },
-    [substituirEstado, encerrarSessaoExpirada],
-  );
 
   useEffect(() => {
     if (!supabase) return;
@@ -192,11 +82,129 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
     };
   }, [encerrarSessaoExpirada]);
 
+  return { user, setUser, encerrarSessaoExpirada };
+}
+
+export function useAuth(
+  state: AppState,
+  substituirEstado: (novo: AppState) => void,
+  { user, setUser, encerrarSessaoExpirada }: ReturnType<typeof useSessao>,
+) {
+  const [contaLiberada, setContaLiberada] = useState<string | null>(null);
+  const [status, setStatus] = useState<StatusSync>('desligada');
+  const [erroSync, setErroSync] = useState('');
+  const [sincronizando, setSincronizando] = useState(false);
+
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const ultimoSalvoRef = useRef('');
+  const perfilConfirmado = useRef(false);
+  const contaAtivaRef = useRef<string | null>(null);
+  const geracao = useRef(0);
+  const ocupado = useRef(false);
+  const repetir = useRef(false);
+  type Escolha = 'local' | 'remoto';
+  const escolhas = useRef(new Map<string, Escolha>());
+  const [conflito, setConflito] = useState<{
+    id: string; grupo: string; chave: string; local: unknown; remoto: unknown;
+  } | null>(null);
+
+  /**
+   * Ciclo único de sincronização (login, edição, botão manual e reconexão):
+   * baixa o remoto, mescla de três vias com a última base conhecida e grava de forma atômica.
+   * Nunca sobrescreve o banco às cegas, mesmo quando outro dispositivo editou antes.
+   */
+  const sincronizar = useCallback(
+    async (forcar = false): Promise<void> => {
+      const userId = contaAtivaRef.current;
+      const ciclo = geracao.current;
+      if (!supabase || !userId) return;
+      if (ocupado.current) {
+        repetir.current = true;
+        return;
+      }
+      if (!forcar && JSON.stringify(stateRef.current) === ultimoSalvoRef.current) return;
+      if (!navigator.onLine) {
+        setStatus('pendente');
+        return;
+      }
+
+      ocupado.current = true;
+      setSincronizando(true);
+      setStatus('sincronizando');
+      setErroSync('');
+      setConflito(null);
+      try {
+        for (let tentativa = 0; tentativa < 3; tentativa++) {
+          try {
+            const base = carregarBaseSincronizacao(userId);
+            const leitura = await carregarEstadoRemoto(supabase);
+            if (geracao.current !== ciclo) return;
+            const remoto = leitura?.estado ?? null;
+            const local = stateRef.current;
+            const combinado = mesclarEstados(local, remoto, base, (grupo, chave, l, r) => {
+              const id = JSON.stringify([grupo, chave, l, r]);
+              const escolha = escolhas.current.get(id);
+              if (escolha) return escolha;
+              setConflito({ id, grupo, chave, local: l, remoto: r });
+              throw new Error('Escolha qual versão manter para continuar a sincronização.');
+            });
+            // Verifica o estado inteiro antes de substituir dados no servidor.
+            const mesclado = importarEstado(JSON.stringify(combinado));
+            const confirmado = remoto && iguais(mesclado, remoto)
+              ? remoto
+              : await salvarEstadoRemoto(supabase, mesclado, leitura?.revisao ?? null);
+            if (geracao.current !== ciclo) return;
+
+            const atual = stateRef.current;
+            const proximo = atual === local ? confirmado
+              : mesclarEstados(atual, confirmado, local, () => 'local');
+            // A base nunca deve avançar além do diário que sobrevive à recarga.
+            if (!salvarEstado(proximo, userId)) throw new Error('Não foi possível salvar o diário neste aparelho.');
+            salvarBaseSincronizacao(userId, confirmado);
+            perfilConfirmado.current = !!confirmado.profile?.onboarded;
+            ultimoSalvoRef.current = JSON.stringify(confirmado);
+            escolhas.current.clear();
+            if (!iguais(proximo, atual)) {
+              stateRef.current = proximo;
+              substituirEstado(proximo);
+            } else if (iguais(proximo, confirmado)) {
+              ultimoSalvoRef.current = JSON.stringify(atual);
+            }
+            repetir.current = !iguais(proximo, confirmado);
+            setContaLiberada(userId);
+            setStatus(repetir.current ? 'pendente' : 'sincronizado');
+            return;
+          } catch (e) {
+            if (geracao.current !== ciclo) return;
+            if (tentativa < 2 && ehConflito(e)) continue;
+            throw e;
+          }
+        }
+      } catch (e) {
+        if (geracao.current !== ciclo || encerrarSessaoExpirada(e)) return;
+        setErroSync(mensagemErroAuth(e));
+        setStatus(navigator.onLine ? 'erro' : 'pendente');
+      } finally {
+        if (geracao.current === ciclo) {
+          ocupado.current = false;
+          setSincronizando(false);
+          if (repetir.current) {
+            repetir.current = false;
+            void sincronizar(true);
+          }
+        }
+      }
+    },
+    [substituirEstado, encerrarSessaoExpirada],
+  );
+
   const userId = user?.id;
   useEffect(() => {
     setContaLiberada(null);
     contaAtivaRef.current = userId ?? null;
     ultimoSalvoRef.current = '';
+    perfilConfirmado.current = false;
     escolhas.current.clear();
     setConflito(null);
     setErroSync('');
@@ -220,11 +228,16 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
       return;
     }
     if (!ocupado.current) setStatus('pendente');
+    // Confirma o perfil recém-criado sem aguardar a pausa entre edições.
+    if (contaLiberada === user.id && state.profile?.onboarded && !perfilConfirmado.current) {
+      void sincronizar();
+      return;
+    }
     const timer = window.setTimeout(() => {
       void sincronizar();
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [state, user, sincronizar]);
+  }, [state, user, sincronizar, contaLiberada]);
 
   useEffect(() => {
     function aoVoltarOnline() {
@@ -252,7 +265,7 @@ export function useAuth(state: AppState, substituirEstado: (novo: AppState) => v
       const { data, error } = await supabase.auth.signUp({ email, password: senha });
       if (error) return { ok: false, mensagem: mensagemErroAuth(error) };
       if (!data.session) {
-        return { ok: true, mensagem: 'Conta criada! Confirme seu email para entrar e sincronizar.' };
+        return { ok: true, mensagem: 'Conta criada! Confirme seu email e entre para montar seu perfil.' };
       }
       return { ok: true };
     } catch (e) {

@@ -61,13 +61,16 @@ autenticar a mesma conta e concluir a sincronização inicial.
    GitHub, defina as mesmas duas variáveis em *Settings → Secrets and variables → Actions →
    Variables* para o build do Pages. Detalhes em `supabase/README.md`.
 
-A tela inicial oferece login e cadastro. Após entrar, use **Capiba → Conta e sincronização**
+A tela inicial oferece login e cadastro. Se o Supabase exigir confirmação por email, confirme
+o endereço e entre. Contas sem perfil respondem às perguntas sobre objetivo, nome, idade,
+sexo, altura, peso e atividade. O peso desejado só é solicitado para ganho ou perda de peso.
+A confirmação do resumo salva o perfil e a primeira pesagem. Contas com perfil vão direto ao diário.
+ Após entrar, use **Capiba → Conta e sincronização**
 para conferir a sincronização ou sair. A recarga da página exige novo login.
 Ao entrar, o app compara o diário local e o remoto com a última versão confirmada.
 Alterações independentes são combinadas. Se houver conflito no mesmo registro, a tela da conta
 permite escolher a versão a manter. Ao reconectar, o app consulta o servidor novamente.
-Sair mantém o diário e o vínculo com a conta no navegador. Para outra conta, use um perfil
-separado do navegador. O bloqueio da interface não criptografa os dados locais.
+Cada conta tem seu próprio diário no navegador. Sair mantém os dados da conta para o próximo login. O bloqueio da interface não criptografa os dados locais.
 
 **Atualização do banco** — aplique o esquema atualizado antes de publicar o cliente.
 A versão anterior da função de gravação é substituída. Consulte `supabase/README.md`.
