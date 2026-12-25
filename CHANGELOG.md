@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.0
+
+Suporte opcional a múltiplas pessoas, mantendo o modo convidado 100% offline.
+
+### Incluído
+- Nova aba **Entrar / Conta** com cadastro e login por email + senha via Supabase Auth (também
+  acessível a partir do onboarding para recuperar dados de uma conta existente).
+- Esquema PostgreSQL multi-usuário em `supabase/schema.sql`: 8 tabelas relacionais, índices,
+  Row Level Security por `user_id = auth.uid()` e funções atômicas `capiba_load_state()` e
+  `capiba_save_state(jsonb)`.
+- Sincronização híbrida: ao entrar, dados locais e remotos são mesclados sem perda; alterações
+  seguintes são enviadas automaticamente (debounce), com fila implícita quando offline e retry ao
+  voltar a conexão. Sair não apaga dados locais.
+- Build do GitHub Pages preparado para receber `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`;
+  sem elas, a aba de login informa que a conta não está configurada e o app segue como convidado.
+
 ## 1.0.0
 
 Primeira versão estável do Capiba, promovida do protótipo de validação.

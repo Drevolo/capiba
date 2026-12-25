@@ -180,6 +180,11 @@ export function useCapiba() {
     setState(novo);
   }, []);
 
+  /** Aplica um estado vindo da sincronização (mesclado com o local) ou de outro dispositivo. */
+  const substituirEstado = useCallback((novo: AppState) => {
+    setState(novo);
+  }, []);
+
   const resetar = useCallback(() => {
     limparEstado();
     setState(estadoInicial());
@@ -203,6 +208,7 @@ export function useCapiba() {
     registrarCorrecao,
     exportar,
     importar,
+    substituirEstado,
     resetar,
   };
 }

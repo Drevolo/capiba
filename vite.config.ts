@@ -5,6 +5,13 @@ export default defineConfig({
   // No GitHub Pages o site vive em /capiba/; no desenvolvimento fica em /.
   base: process.env.GITHUB_PAGES ? '/capiba/' : '/',
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: { supabase: ['@supabase/supabase-js'] },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'node',

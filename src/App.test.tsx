@@ -93,4 +93,19 @@ describe('fluxo principal do Capiba', () => {
     await user.click(screen.getByRole('button', { name: 'Hoje' }));
     expect(screen.getByText('de 1724 kcal')).toBeTruthy();
   });
+
+  it('oferece aba de login opcional sem exigir conta para usar como convidado', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(screen.getByRole('button', { name: 'Começar no Capiba' }));
+
+    expect(within(nav()).getAllByRole('button')).toHaveLength(6);
+    await user.click(within(nav()).getByRole('button', { name: 'Entrar' }));
+    expect(screen.getByText('Entrar no Capiba')).toBeTruthy();
+    expect(screen.getByText('Conta não configurada neste build')).toBeTruthy();
+    expect(screen.getByText(/exportar um backup JSON na aba Capiba/)).toBeTruthy();
+  });
 });

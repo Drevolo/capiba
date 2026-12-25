@@ -1,9 +1,11 @@
-# Capiba 🦫 v1.0
+# Capiba 🦫 v1.1
 
 App de registro alimentar e movimento com catálogo determinístico por 100 g / 100 ml, metas
 adaptáveis (emagrecer, ganhar peso, manter ou acompanhamento leve) e gamificação sem culpa.
 
-Roda **100% offline, sem conta e sem custo** como PWA instalável no celular pelo navegador.
+Roda **100% offline e sem custo** como PWA instalável no celular pelo navegador. A conta (email +
+senha) é **opcional** e permite uso por várias pessoas com dados separados e sincronização entre
+dispositivos via Supabase gratuito.
 Publicado em https://drevolo.github.io/capiba/
 
 ## Como rodar
@@ -11,7 +13,7 @@ Publicado em https://drevolo.github.io/capiba/
 ```bash
 npm install
 npm run dev        # abre o servidor local (use o IP da rede para testar no celular)
-npm test           # 32 testes unitários + integração da interface
+npm test           # 37 testes unitários + integração da interface
 npm run build      # typecheck + build de produção em dist/
 npm run preview    # serve o build de produção
 ```
@@ -45,14 +47,34 @@ executando `npm ci`, `npm test`, `npm run build` e publicando `dist/`.
   respeitando o piso calórico. Meta semanal de movimento editável (referência OMS: 150 min
   moderados / 75 intensos; desligada no Modo Leve).
 
-## Privacidade e backup
+## Conta e banco multi-usuário (opcional)
 
-Nenhum dado sai do dispositivo: não há conta, servidor nem telemetria. Tudo é gravado em
-`localStorage` (`capiba.state.v1`, formato versionado v2 com migração automática de v1).
+Sem configuração, o Capiba continua 100% offline como convidado, gravando em `localStorage`
+(`capiba.state.v1`, formato versionado v2 com migração automática de v1).
 
-Ao limpar dados do navegador ou trocar de aparelho, use **Capiba → Seus dados → Exportar JSON**.
-Importações passam por validação estrita e substituem o estado atual (com confirmação prévia).
-O formato de exportação é estável e documentado em `src/types.ts` (`AppState`).
+Para permitir várias pessoas com dados isolados:
+
+1. Crie um projeto gratuito no Supabase e habilite **Email + senha** em Authentication.
+2. Execute `supabase/schema.sql` no SQL Editor: cria 8 tabelas (`capiba_user_settings`,
+   `capiba_meals`, `capiba_meal_items`, `capiba_measurements`, `capiba_hydration`,
+   `capiba_workouts`, `capiba_corrections`, `capiba_sync_state`), índices, **RLS por usuário** e as
+   funções atômicas `capiba_load_state()` / `capiba_save_state(jsonb)`.
+3. Copie `.env.example` para `.env.local` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`. No
+   GitHub, defina as mesmas duas variáveis em *Settings → Secrets and variables → Actions →
+   Variables* para o build do Pages. Detalhes em `supabase/README.md`.
+
+A aba **Entrar** (na navegação inferior, e acessível também no onboarding) faz login/cadastro.
+Ao entrar, os dados locais são **mesclados** com os da conta (união por id/data; em conflito, o
+local prevalece), sem perder registros. Depois, cada mudança sincroniza automaticamente; offline, o
+app segue funcionando e envia as alterações quando a conexão voltar. Sair mantém os dados locais.
+A chave `anon` é pública por design — o isolamento entre pessoas é garantido pelo RLS
+(`user_id = auth.uid()`), não por segredo de chave. Nenhuma telemetria é enviada.
+
+## Backup
+
+Ao limpar dados do navegador ou trocar de aparelho sem conta, use **Capiba → Seus dados →
+Exportar JSON**. Importações passam por validação estrita e substituem o estado atual (com
+confirmação prévia). O formato é estável e documentado em `src/types.ts` (`AppState`).
 
 ## Arquitetura
 
@@ -68,10 +90,16 @@ src/
 ├── domain/dates.ts            # datas locais e média móvel 7d
 ├── domain/companion.ts        # XP, nível, conquistas, humor
 ├── storage/db.ts              # persistência localStorage versionada (v2), validação + backup
-├── vision/analyzer.ts         # interface FoodVisionAnalyzer (extensão futura)
+├── services/supabase.ts       # cliente opcional do Supabase + mensagens de erro
+├── services/sync.ts           # mesclagem local ↔ remoto e chamadas RPC
 ├── state/useCapiba.ts         # ações e estado da aplicação
-├── components/                # Onboarding, abas, editor de porção e editor de treino
-└── *.test.ts / *.test.tsx     # 32 testes (Vitest + Testing Library)
+├── state/useAuth.ts           # sessão, sync automático e modo offline
+├── components/                # Onboarding, abas (inclui login), editor de porção e de treino
+└── *.test.ts / *.test.tsx     # 37 testes (Vitest + Testing Library)
+
+supabase/
+├── schema.sql                 # tabelas, índices, RLS e funções de sincronização
+└── README.md                  # passo a passo de configuração do projeto gratuito
 ```
 
 `src/vision/analyzer.ts` mantém a fronteira `FoodVisionAnalyzer` isolada do resto do app: uma

@@ -20,9 +20,10 @@ const ATIVIDADES: { id: Atividade; label: string; desc: string }[] = [
 
 interface Props {
   onConcluir: (profile: UserProfile) => void;
+  onEntrar?: () => void;
 }
 
-export function Onboarding({ onConcluir }: Props) {
+export function Onboarding({ onConcluir, onEntrar }: Props) {
   const [passo, setPasso] = useState(0);
   const [objetivo, setObjetivo] = useState<Objetivo>('lose');
   const [condicoes, setCondicoes] = useState<string[]>([]);
@@ -313,6 +314,14 @@ export function Onboarding({ onConcluir }: Props) {
           {passo === 2 ? 'Começar no Capiba' : 'Continuar'}
         </button>
       </div>
+
+      {onEntrar && (
+        <div className="center" style={{ marginTop: 16 }}>
+          <button className="btn btn-ghost btn-sm" type="button" onClick={onEntrar}>
+            Já tem uma conta? Entrar e recuperar meus dados
+          </button>
+        </div>
+      )}
     </div>
   );
 }
