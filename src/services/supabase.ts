@@ -1,11 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { cofre, opcoesSessao, origemAndroid } from './sessaoAndroid';
 
 const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
 const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
 
 /**
  * Por segurança, nenhum token de sessão fica persistido no navegador.
- * A sessão vive apenas na memória da aba: ao recarregar ou reabrir o app, é preciso entrar de novo.
+ * No APK, somente o cofre nativo pode guardar a sessão.
  * Remove também chaves deixadas por versões anteriores que persistiam sessão.
  */
 function limparSessoesPersistidas(): void {
@@ -33,6 +34,7 @@ function limparSessoesPersistidas(): void {
 limparSessoesPersistidas();
 
 export function destinoConfirmacao(origem = window.location.origin, base = import.meta.env.BASE_URL) {
+  if (origem === origemAndroid) return 'https://drevolo.github.io/capiba/';
   return new URL(base, origem).href;
 }
 
@@ -59,8 +61,7 @@ export const sincronizacaoConfigurada = Boolean(url && anonKey);
 export const supabase: SupabaseClient | null = sincronizacaoConfigurada
   ? createClient(url, anonKey, {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        ...opcoesSessao(url, cofre),
         detectSessionInUrl: false,
       },
     })

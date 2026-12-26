@@ -1,0 +1,6 @@
+grupo,parte,prato,regiao,food_id,diametro_cm,fracao_area,peso_g
+a,treino,p1,r1,arroz_branco_cozido,24,0.22,110
+b,treino,p2,r1,arroz_branco_cozido,26,0.30,165
+c,treino,p3,r1,arroz_branco_cozido,22,0.19,90
+d,validacao,p4,r1,arroz_branco_cozido,24,0.26,142
+e,teste,p5,r1,arroz_branco_cozido,25,0.18,105

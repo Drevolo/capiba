@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import type { AppState } from '../types';
 import { limiteDeEmail, destinoConfirmacao, ehSessaoExpirada, mensagemErroAuth, supabase } from '../services/supabase';
 import { carregarEstadoRemoto, iguais, mesclarEstados, salvarEstadoRemoto } from '../services/sync';
+import { cofre } from '../services/sessaoAndroid';
 import {
   importarEstado,
   salvarEstado,
@@ -30,6 +31,7 @@ function ehConflito(erro: unknown): boolean {
 
 export function useSessao() {
   const [user, setUser] = useState<User | null>(null);
+  const [restaurando, setRestaurando] = useState(Boolean(cofre && supabase));
   const encerrarSessaoExpirada = useCallback((erro: unknown): boolean => {
     if (!ehSessaoExpirada(erro)) return false;
     void supabase?.auth.signOut({ scope: 'local' });
@@ -58,7 +60,9 @@ export function useSessao() {
 
     function aplicarSessao(sessao: Session | null) {
       if (!ativo) return;
-      expiraEm = (sessao?.expires_at ?? 0) * 1000;
+      // O SDK renova a sessão no Android, inclusive ao retornar do segundo plano.
+      expiraEm = cofre ? 0 : (sessao?.expires_at ?? 0) * 1000;
+      setRestaurando(false);
       setUser(sessao?.user ?? null);
       verificarValidade();
     }
@@ -83,7 +87,7 @@ export function useSessao() {
     };
   }, [encerrarSessaoExpirada]);
 
-  return { user, setUser, encerrarSessaoExpirada };
+  return { user, setUser, encerrarSessaoExpirada, restaurando };
 }
 
 export function useAuth(
@@ -178,6 +182,12 @@ export function useAuth(
             return;
           } catch (e) {
             if (geracao.current !== ciclo) return;
+            if (cofre && tentativa === 0 && ehSessaoExpirada(e)) {
+              const renovacao = await supabase.auth.refreshSession();
+              if (geracao.current !== ciclo) return;
+              if (renovacao.error) throw renovacao.error;
+              if (renovacao.data.session?.user.id === userId) continue;
+            }
             if (tentativa < 2 && ehConflito(e)) continue;
             throw e;
           }
@@ -283,6 +293,8 @@ export function useAuth(
   }, []);
 
   const sair = useCallback(async () => {
+    window.CapibaAndroid?.resumo?.('');
+    window.CapibaAndroid?.desligarLembretes?.();
     if (!supabase) return;
     contaAtivaRef.current = null;
     geracao.current++;

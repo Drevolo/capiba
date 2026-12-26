@@ -43,6 +43,7 @@ describe('sessão sem persistência no navegador', () => {
 
 it('mantém o caminho do Capiba no GitHub Pages', async () => {
   const { destinoConfirmacao } = await import('./supabase');
+  expect(destinoConfirmacao('https://appassets.androidplatform.net', '/')).toBe('https://drevolo.github.io/capiba/');
   expect(destinoConfirmacao('https://drevolo.github.io', '/capiba/')).toBe('https://drevolo.github.io/capiba/');
 });
 

@@ -1,3 +1,5 @@
+import { Widget } from './Widget';
+import { Celular } from './Celular';
 import { Target, SlidersHorizontal, Settings2, Dumbbell, Cloud, Database } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { AppState, MetaCalculada, Objetivo } from '../types';
@@ -61,6 +63,7 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
 
   function exportar() {
     const dados = actions.exportar();
+    if (window.CapibaAndroid) return window.CapibaAndroid.exportar(dados);
     const blob = new Blob([dados], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -102,12 +105,14 @@ export function TabCapiba({ state, actions, meta, auth, onAbrirConta }: Props) {
         </div>
       )}
 
+      {auth.user && window.CapibaAndroid && <Widget state={state} usuario={auth.user.id} />}
+      <Celular />
       <div className="companion">
         <div className="avatar" aria-hidden="true">🦫</div>
         <div>
           <p className="bold">Nível {companheiro.nivel} · {companheiro.xp} XP</p>
           <p className="small muted" style={{ marginTop: 2 }}>
-            {companheiro.diasConsistentes} dias seguidos com 2+ registros
+            🔥 {companheiro.diasConsistentes} {companheiro.diasConsistentes === 1 ? 'dia ativo' : 'dias seguidos'}
           </p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { aplicarAgua } from '../domain/aguaNotificacao';
 import { useCallback, useEffect, useState } from 'react';
 import type {
   AppState,
@@ -30,8 +31,11 @@ export function useCapiba(userId?: string) {
   const [erroPersistencia, setErroPersistencia] = useState(false);
 
   useEffect(() => {
-    if (state === inicial.state) return;
-    const ok = salvarEstado(state, userId);
+    const ok = state === inicial.state || salvarEstado(state, userId);
+    if (ok && userId && window.CapibaAndroid?.confirmarAgua) {
+      const ids = state.hydration.flatMap(h => h.avisos ?? []);
+      if (ids.length) window.CapibaAndroid.confirmarAgua(userId, ids.join(','));
+    }
     setErroPersistencia(!ok);
   }, [state, inicial, userId]);
 
@@ -137,6 +141,16 @@ export function useCapiba(userId?: string) {
     });
   }, [alterar]);
 
+  const receberAgua = useCallback(() => {
+    if (!userId) return;
+    const fila = window.CapibaAndroid?.aguaPendente?.(userId);
+    if (!fila) return;
+    alterar(s => {
+      const hydration = aplicarAgua(s.hydration, fila);
+      return hydration === s.hydration ? s : { ...s, hydration };
+    });
+  }, [alterar, userId]);
+
   const ajustarAgua = useCallback((date: string, deltaMl: number) => {
     alterar((s) => {
       const atual = s.hydration.find((h) => h.date === date)?.ml ?? 0;
@@ -145,7 +159,7 @@ export function useCapiba(userId?: string) {
         ...s,
         hydration: [
           ...s.hydration.filter((h) => h.date !== date),
-          { date, ml: novo },
+          { ...s.hydration.find(h => h.date === date), date, ml: novo },
         ],
       };
     });
@@ -224,6 +238,7 @@ export function useCapiba(userId?: string) {
     removerItem,
     registrarPeso,
     ajustarAgua,
+    receberAgua,
     adicionarWorkout,
     editarWorkout,
     removerWorkout,

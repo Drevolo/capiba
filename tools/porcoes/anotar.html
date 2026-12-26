@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Capiba • Laboratório de porções</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:20px;max-width:1060px;color:#173e33;background:#faf8f0;font:16px/1.45 system-ui}
+h1,h2{font-family:Georgia,serif;line-height:1.1}h1{margin:8px 0}header{margin-bottom:22px}b{color:#23694c}
+main{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}section{min-width:0;background:white;border:1px solid #dbe5db;padding:18px;border-radius:20px}
+h2{margin:0 0 14px}label{display:block;font-weight:600;font-size:14px;margin-bottom:10px}
+input,button,select{font:inherit;max-width:100%;padding:10px;border-radius:10px;border:1px solid #b9cebf;color:inherit;background:white}
+input,select{width:100%;margin-top:4px}button{cursor:pointer;font-weight:650;margin:4px 0}button:disabled{opacity:.5;cursor:default}
+.primary{background:#216947;color:white;border-color:#216947}canvas{display:block;max-width:100%;height:auto;max-height:58vh;margin:auto;border-radius:12px;background:#f1f5ef;cursor:crosshair}
+#passo,#aviso{color:#83451e;font-weight:600}#lista{padding-left:22px;overflow-wrap:anywhere}small{display:block;margin-top:10px}
+@media(max-width:740px){main{display:block}section{margin-bottom:14px}body{padding:12px}}
+</style>
+<header><b>CAPIBA · COLETA LOCAL</b><h1>Laboratório de porções</h1>Prepare exemplos pesados para treinar o estimador. A foto fica neste dispositivo.</header>
+<main>
+<section>
+<h2>1. Delimite a porção</h2>
+<label>Foto de cima, com o prato inteiro<input id="foto" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<p id="passo" aria-live="polite">Escolha uma foto de um prato redondo.</p>
+<canvas width="520" height="260" aria-label="Foto para marcar o prato e o contorno do alimento"></canvas>
+<button id="desfazer">Desfazer ponto</button> <button id="limpar">Limpar contorno</button>
+<small>Marque as bordas esquerda e direita na linha mais larga do prato. Depois contorne o alimento em ordem, sem cruzar linhas. O último ponto se liga ao primeiro.</small>
+</section>
+<section>
+<h2>2. Informe a pesagem</h2>
+<form id="form">
+<label>Grupo anônimo da coleta<input id="grupo" required pattern="[a-zA-Z0-9_]{1,48}" placeholder="familia01"></label>
+<label>Divisão do grupo<select id="parte"><option value="treino">Treino</option><option value="validacao">Validação</option><option value="teste">Teste final</option></select></label>
+<label>ID único do prato e da foto<input id="prato" required pattern="[a-zA-Z0-9_]{1,48}" placeholder="p001"></label>
+<label>Diâmetro do prato (cm)<input id="diametro" type="number" min="1" max="100" step="any" required></label>
+<label>Alimento do piloto<select id="alimento"><option value="arroz_branco_cozido">Arroz branco cozido</option><option value="feijao_carioca_cozido">Feijão carioca cozido</option><option value="frango_peito_grelhado">Peito de frango grelhado</option></select></label>
+<label>Peso medido na balança (g)<input id="peso" type="number" required min="0.01" max="100000" step="any"></label>
+<button class="primary" id="adicionar">Adicionar porção</button>
+</form>
+<div id="aviso" role="alert"></div>
+</section>
+</main>
+<section style="margin-top:18px"><h2>3. Exporte a coleta</h2>
+<small>Use apenas letras sem acento, números e sublinhados nos IDs. Guarde a foto original com o ID do prato. Ao fechar a página, a coleta em memória será perdida.</small>
+<ol id="lista"></ol>
+<button id="csv" class="primary" disabled>Baixar CSV de treino</button>
+<button id="json" disabled>Baixar contornos JSON</button>
+<button id="remover" disabled>Remover última porção</button>
+</section>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const dados = [];
+let foto, pontos = [], sessao = 0, alterado = false;
+const distancia = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+function disco(){
+  const [a,b] = pontos;
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,r:distancia(a,b)/2};
+}
+function fracao(){
+  const poly = pontos.slice(2);
+  const area = poly.reduce((s,p,i) => {
+    const q = poly[(i+1)%poly.length];
+    return s+p.x*q.y-q.x*p.y;
+  },0);
+  return Math.abs(area)/(2*Math.PI*disco().r**2);
+}
+function desenhar(){
+  if(!foto) return;
+  ctx.drawImage(foto,0,0,canvas.width,canvas.height);
+  ctx.lineWidth = 3;
+  if(pontos.length>=2){
+    const c = disco();
+    ctx.strokeStyle='#79ffe0';
+    ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();
+    for(const p of pontos.slice(2)) ctx.lineTo(p.x,p.y);
+    ctx.closePath();ctx.fillStyle='#ffae3859';ctx.fill();ctx.strokeStyle='#ffb546';ctx.stroke();
+  }
+  for(const p of pontos){
+    ctx.fillStyle='white';ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#194735';ctx.stroke();
+  }
+  el('passo').textContent = ['Toque na borda esquerda do prato.','Toque na borda direita do prato.'][pontos.length]
+    || (pontos.length<5 ? 'Marque ao menos três pontos ao redor do alimento.' : 'Área marcada · '+(100*fracao()).toFixed(1)+'% do prato');
+}
+el('foto').onchange=async e=>{
+  const atual = ++sessao;
+  foto?.close();foto=null;pontos=[];ctx.clearRect(0,0,canvas.width,canvas.height);
+  el('aviso').textContent='';el('prato').value='';el('peso').value='';
+  el('passo').textContent='Escolha uma foto JPEG, PNG ou WebP de até 15 MB.';
+  const f=e.target.files[0];
+  if(!f || f.size>15000000 || !['image/jpeg','image/png','image/webp'].includes(f.type))return;
+  try{
+    const img=await createImageBitmap(f);
+    if(atual!==sessao){img.close();return}
+    foto=img;
+    const k=Math.min(1,1200/Math.max(img.width,img.height));
+    canvas.width=Math.round(img.width*k);canvas.height=Math.round(img.height*k);desenhar();
+  }catch{el('aviso').textContent='Não foi possível abrir a foto.'}
+};
+canvas.onclick=e=>{
+  if(!foto)return;
+  const b=canvas.getBoundingClientRect();
+  const p={x:(e.clientX-b.left)*canvas.width/b.width,y:(e.clientY-b.top)*canvas.height/b.height};
+  el('aviso').textContent='';
+  if(pontos.length===1 && distancia(p,pontos[0])<5){el('aviso').textContent='Marque as duas bordas opostas.';return}
+  if(pontos.length>=2 && distancia(p,disco())>disco().r){el('aviso').textContent='Marque dentro do prato.';return}
+  pontos.push(p);desenhar();
+};
+el('desfazer').onclick=()=>{pontos.pop();desenhar()};
+el('limpar').onclick=()=>{pontos=pontos.slice(0,2);desenhar()};
+function atualizar(){
+  alterado=true;
+  for(const id of ['csv','json','remover']) el(id).disabled=!dados.length;
+  el('lista').replaceChildren(...dados.map(r=>{
+    const li=document.createElement('li');
+    li.textContent=[r.prato,r.regiao,r.food_id,r.peso_g+' g',r.parte].join(' · ');
+    return li;
+  }));
+}
+el('form').onsubmit=e=>{
+  e.preventDefault();
+  const erro=msg=>el('aviso').textContent=msg;
+  if(!foto || pontos.length<5 || !(fracao()>0 && fracao()<=1))return erro('Confira o contorno e a área da porção.');
+  const grupo=el('grupo').value, parte=el('parte').value, prato=el('prato').value, diametro_cm=el('diametro').valueAsNumber;
+  if(dados.some(r=>r.grupo===grupo && r.parte!==parte))return erro('Use a mesma divisão para todo o grupo.');
+  if(dados.some(r=>(r.prato===prato)!==(r.sessao===sessao) || (r.prato===prato && (r.grupo!==grupo || r.diametro_cm!==diametro_cm))))return erro('Use um único ID, grupo e diâmetro por foto e um ID novo para cada prato.');
+  const regiao='r'+(1+dados.filter(r=>r.prato===prato).length);
+  dados.push({grupo,parte,prato,regiao,food_id:el('alimento').value,diametro_cm,fracao_area:fracao(),peso_g:el('peso').valueAsNumber,
+    sessao,largura:canvas.width,altura:canvas.height,disco:disco(),poligono:pontos.slice(2)});
+  el('peso').value='';erro('');atualizar();el('limpar').click();
+};
+el('remover').onclick=()=>{dados.pop();atualizar()};
+function baixar(ext,conteudo){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([conteudo],{type:'application/octet-stream'}));
+  a.download='porcoes-'+Date.now()+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+const colunas='grupo,parte,prato,regiao,food_id,diametro_cm,fracao_area,peso_g';
+el('csv').onclick=()=>baixar('csv',[colunas,...dados.map(r=>colunas.split(',').map(k=>r[k]).join(','))].join('\n'));
+el('json').onclick=()=>{baixar('json',JSON.stringify(dados,null,2));alterado=false};
+window.onbeforeunload=e=>{if(alterado && dados.length){e.preventDefault();e.returnValue=true}};
+</script>
+</html>

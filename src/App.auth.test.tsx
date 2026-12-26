@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { configurarPerfil } from './testPerfil';
@@ -107,6 +107,82 @@ describe('tela de login e conta (Supabase configurado)', () => {
     expect(fake.signOut).toHaveBeenCalled();
     expect(screen.queryByRole('navigation')).toBeNull();
   });
+
+  it('só entrega atalhos após login e permite configurar os avisos no Android', async () => {
+    const user = userEvent.setup();
+    const app = {
+      pronto: vi.fn(), hora: vi.fn((i: number) => i === 3 ? '12:00,20:00' : ''), salvar: vi.fn(), testar: vi.fn(),
+      peso: vi.fn(), desligarLembretes: vi.fn(),
+      passos: vi.fn((_solicitar: boolean, pedido: number) => {
+        window.dispatchEvent(new CustomEvent('capiba:passos', { detail: { pedido, valor: '3200' } }));
+      }),
+      ajustes: vi.fn(), widget: vi.fn(), exportar: vi.fn(), resumo: vi.fn(),
+    };
+    window.CapibaAndroid = app;
+    try {
+      render(<AppComponent />);
+      expect(app.pronto).not.toHaveBeenCalled();
+      await user.type(screen.getByLabelText('Email'), 'teste@example.org');
+      await user.type(screen.getByLabelText(/Senha/), 'senha123');
+      await user.click(screen.getByRole('button', { name: 'Entrar e sincronizar' }));
+      await configurarPerfil(user);
+      await waitFor(() => expect(app.pronto).toHaveBeenCalled());
+      expect(app.passos).not.toHaveBeenCalled();
+      await user.click(screen.getByText('Conectar Health Connect'));
+      await user.type(screen.getByLabelText(/Meta diária de passos/), '6400');
+      act(() => { window.dispatchEvent(new CustomEvent('capiba:atalho', { detail: 3 })); });
+      expect(screen.getByText('Registrar peso')).toBeTruthy();
+      expect(app.peso).toHaveBeenLastCalledWith((screen.getByLabelText('Data') as HTMLInputElement).value);
+      act(() => { window.dispatchEvent(new CustomEvent('capiba:atalho', { detail: 1 })); });
+      expect(screen.getByRole('button', { name: 'Registrar' }).getAttribute('aria-current')).toBe('page');
+      await user.click(screen.getByRole('button', { name: 'Capiba' }));
+      await user.click(screen.getByRole('checkbox', { name: 'Água' }));
+      await user.click(screen.getByText('Salvar lembretes'));
+      expect(app.salvar).toHaveBeenCalledWith('10:00', '', '', true, '', false);
+      await user.click(screen.getByText('Enviar teste'));
+      expect(app.testar).toHaveBeenCalled();
+      const resumo = within(screen.getByRole('region', { name: 'Widget do Capiba' }));
+      expect(JSON.parse(app.resumo.mock.calls.at(-1)![0])).toMatchObject({ dias: 0, itens: [] });
+      expect(resumo.queryByRole('button', { name: /Sequência/ })).toBeNull();
+      await user.click(resumo.getByText('1 item'));
+      expect(resumo.getByLabelText('Sequência de 0 dias')).toBeTruthy();
+      await user.click(resumo.getByText('3 itens'));
+      for (const name of ['Água', 'Treino', 'Refeições']) {
+        await user.click(resumo.getByRole('button', { name }));
+      }
+      await user.click(resumo.getByRole('button', { name: 'Hábitos' }));
+      expect(resumo.getByText(/Prévia de 3 de 4/)).toBeTruthy();
+      await user.click(resumo.getByRole('button', { name: '6 itens' }));
+      expect(resumo.getByText(/Prévia de 4 de 4/)).toBeTruthy();
+      expect(resumo.getByText('de 2000 ml')).toBeTruthy();
+      await user.click(resumo.getByText('Passos'));
+      await user.click(resumo.getByText('Progresso circular'));
+      expect(resumo.getByText('3200')).toBeTruthy();
+      await user.click(resumo.getByRole('checkbox'));
+      await user.click(resumo.getByText('Salvar resumo'));
+      const dados = () => JSON.parse(app.resumo.mock.calls.at(-1)![0]);
+      expect(dados()).toMatchObject({ escuro: true, circular: true, itens: [
+        { nome: 'Água', valor: '0' }, { nome: 'Treino' }, { nome: 'Refeições' }, { nome: 'Hábitos' },
+        { nome: 'Passos', valor: '3200', meta: 6400 },
+      ] });
+      await user.click(screen.getByRole('button', { name: 'Hoje' }));
+      await user.click(screen.getByText('+250'));
+      await waitFor(() => expect(dados().itens[0].valor).toBe('250'));
+      expect(dados().itens[0]).toEqual({ nome: 'Água', valor: '250', unidade: 'ml', meta: 2000 });
+      expect(dados()).toMatchObject({ dias: 1, hojeAtivo: true });
+      expect(screen.getByText('Hoje já contou!')).toBeTruthy();
+      expect(JSON.stringify(dados())).not.toMatch(/percentual/);
+      await user.click(screen.getByRole('button', { name: 'Capiba' }));
+      await user.click(screen.getByText('Adicionar widget'));
+      expect(app.widget).toHaveBeenCalled();
+      await user.click(screen.getByRole('button', { name: 'Gerenciar conta' }));
+      await user.click(screen.getByRole('button', { name: 'Sair' }));
+      expect(app.desligarLembretes).toHaveBeenCalled();
+      expect(app.resumo).toHaveBeenLastCalledWith('');
+    } finally {
+      delete window.CapibaAndroid;
+    }
+  }, 15000);
 
   it('valida email/senha no cliente e traduz credenciais inválidas', async () => {
     const user = userEvent.setup();

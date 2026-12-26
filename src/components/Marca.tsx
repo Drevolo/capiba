@@ -3,7 +3,7 @@ import { CircleHelp, Utensils, ChartNoAxesCombined, Footprints, X, type LucideIc
 import { Modal } from './Modal';
 
 export function Marca() {
-  return <div className="brand"><img alt="" src={import.meta.env.BASE_URL + 'icon.svg'} />Capiba</div>;
+  return <div className="brand"><img alt="" src={import.meta.env.VITE_ANDROID_LOGO || import.meta.env.BASE_URL + 'icon.svg'} />Capiba</div>;
 }
 
 const recursos: [LucideIcon, string, string][] = [
@@ -26,7 +26,7 @@ export function BoasVindas({ children }: { children: ReactNode }) {
         <section className="intro" aria-label="Conheça o Capiba">
           <h2>Comer bem,<br /><em>no seu ritmo.</em></h2>
           <p>Registre refeições, acompanhe seus treinos e crie hábitos saudáveis com leveza.</p>
-          <img className="hero" src={import.meta.env.BASE_URL + 'capiba.webp'}
+          <img className="hero" src={import.meta.env.VITE_ANDROID_MASCOTE || import.meta.env.BASE_URL + 'capiba.webp'}
             alt="Capiba com uma laranja na cabeça e uma tigela de salada" fetchPriority="high" />
         </section>
         <section className="access">{children}</section>

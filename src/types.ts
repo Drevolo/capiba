@@ -143,6 +143,7 @@ export interface Workout {
 }
 
 export interface HydrationEntry {
+  avisos?: string[];
   date: string; // YYYY-MM-DD
   ml: number;
 }
@@ -176,18 +177,4 @@ export interface AppState {
   companion: CompanionState;
   favoritos: string[];
   corrections: CorrectionRecord[];
-}
-
-export interface FoodCandidate {
-  foodId?: string;
-  nomeLivre?: string;
-  quantidadeBase: number;
-  confianca: number;
-}
-
-/** Fronteira plugável: a v1 usa apenas o catálogo; uma LLM futura implementa esta interface. */
-export interface FoodVisionAnalyzer {
-  readonly nome: string;
-  readonly disponivel: boolean;
-  analyze(imagem: Uint8Array): Promise<FoodCandidate[]>;
 }

@@ -75,10 +75,10 @@ Cada conta tem seu próprio diário no navegador. Sair mantém os dados da conta
 **Atualização do banco** — aplique o esquema atualizado antes de publicar o cliente.
 A versão anterior da função de gravação é substituída. Consulte `supabase/README.md`.
 
-**Segurança da sessão:** o login fica apenas na memória da aba (`persistSession: false`,
-`autoRefreshToken: false`); nenhum token é gravado em `localStorage` ou `sessionStorage`, e tokens
-deixados por versões anteriores são apagados ao abrir o app. A cada abertura/recarregamento é
-necessário entrar novamente; se a sessão expirar, o app pede login de novo antes de sincronizar.
+**Sessão no site e no Android.** No site, o login fica apenas na memória da aba e termina ao recarregar.
+No APK a partir da versão 1.1.4, o Supabase renova a sessão e a mantém cifrada com uma chave
+do Android Keystore. O app não salva a senha. Sair remove a sessão do aparelho. Em ambos os casos,
+o acesso ao diário na abertura exige sincronização com a conta.
 A chave `anon` é pública por design — o isolamento entre pessoas é garantido pelo RLS
 (`user_id = auth.uid()`), não por segredo de chave. Nenhuma telemetria é enviada.
 
@@ -114,8 +114,19 @@ supabase/
 └── README.md                  # passo a passo de configuração do projeto gratuito
 ```
 
-`src/vision/analyzer.ts` mantém a fronteira `FoodVisionAnalyzer` isolada do resto do app: uma
-implementação futura devolve candidatos para revisão no catálogo, sem gravar direto no diário.
+### Capiba Visão
+
+Em Registrar → Identificar por foto, fotografe ou selecione o prato inteiro. O Capiba executa localmente uma rede DeepLabV3+ com MobileNetV2 treinada no FoodSeg103. A versão Android inclui o modelo e o ONNX Runtime nativo. A versão web carrega o modelo e o runtime WebAssembly do próprio site na primeira análise. O processamento ocorre no aparelho.
+
+A rede sugere categorias e localiza as regiões sem exigir exemplos anteriores. Confira o preparo e a porção antes de salvar. Alimentos sem correspondência no catálogo recebem apenas um nome, sem valores nutricionais inventados. Para pratos com vários itens reconhecidos, o aplicativo mantém a foto aberta enquanto houver outra sugestão com referência no catálogo.
+
+O classificador pessoal em `src/vision/analyzer.ts` complementa a rede. Compara cor, luminosidade e textura com até sete vizinhos próximos. Após três exemplos semelhantes de um alimento, pode sugerir a mediana das porções registradas. Isso não mede peso pela imagem. Confirmações e correções atualizam apenas o classificador pessoal. Os pesos da rede não mudam automaticamente. Veja [modelo, testes e limitações](tools/visao/README.md).
+
+A confirmação de uma sugestão salva o vetor, o ID do alimento e a quantidade na unidade de referência. Uma assinatura idêntica substitui o exemplo anterior. O limite é de 600 exemplos recentes por conta neste aparelho. A foto não é enviada nem incluída no backup. O diário mantém a sincronização normal. Excluir uma refeição não remove o exemplo do modelo.
+
+### Reconhecimento de refeições sem API paga
+
+O [guia de coleta e estimativa de porções](tools/porcoes/README.md) inclui uma [ferramenta local de anotação](tools/porcoes/anotar.html) e um treinador em Python. O [plano gratuito](tools/porcoes/PLANO-GRATUITO.md) detalha as escolhas técnicas, licenças e limites antes do lançamento comercial. O piloto de porções é separado do classificador pessoal.
 
 ## Aviso
 

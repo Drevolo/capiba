@@ -1,0 +1,5 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hoje" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center" android:padding="4dp" android:background="@drawable/fundo"
+    android:textColor="#163F31" android:textSize="14sp" android:textStyle="bold"
+    android:text="Abrir Capiba"/>

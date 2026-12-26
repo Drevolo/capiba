@@ -1,3 +1,4 @@
+import { Passos } from './Passos';
 import { Apple, ChevronLeft, ChevronRight, Coffee, Droplets, Dumbbell, Moon, Pencil, Plus, Sun, Trash2, type LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { AppState, MealItem, MetaCalculada, TipoRefeicao } from '../types';
@@ -50,6 +51,7 @@ export function TabHoje({
   const agua = state.hydration.find((h) => h.date === data)?.ml ?? 0;
   const metaAgua = state.profile?.metaAguaMl ?? 2000;
   const companheiro = estadoCompanheiro(state, total, meta);
+  const { dias, hojeAtivo, semana } = companheiro.sequencia;
   const hoje = hojeISO();
   const objetivo = state.profile?.objetivo;
   const mostrarContador = state.profile?.mostrarContador ?? true;
@@ -115,6 +117,28 @@ export function TabHoje({
           </button>
         </div>
       </div>
+
+      {data === hoje && (
+        <details className="fogo">
+          <summary>
+            <span className={hojeAtivo ? 'chama acesa' : 'chama'} aria-hidden="true">🔥</span>
+            <span>
+              <strong>{dias ? dias === 1 ? '1 dia ativo' : dias + ' dias seguidos' : 'Comece sua sequência'}</strong>
+              <small>{hojeAtivo ? 'Hoje já contou!' : mostrarAgua ? 'Registre uma refeição, água ou treino.' : 'Registre uma refeição ou treino.'}</small>
+            </span>
+            <ChevronRight size={18} />
+          </summary>
+          <ol aria-label="Últimos sete dias">
+            {semana.map(({ dia, ativo }) => (
+              <li key={dia} className={ativo ? 'ativo' : ''} aria-label={formatarDataBR(dia) + (ativo ? ', ativo' : ', sem registro')}>
+                {dia === hoje ? 'Hoje' : formatarDataBR(dia).slice(0, 3)}
+                <span aria-hidden="true">{ativo ? '✓' : '·'}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="small">Um registro por dia já acende a chama. Se passar um dia inteiro sem registrar, a sequência recomeça no próximo registro.</p>
+        </details>
+      )}
 
       {revisao && (
         <div className="card stack" style={{ marginBottom: 12, background: 'var(--accent-soft)', borderColor: 'transparent' }}>
@@ -184,6 +208,7 @@ export function TabHoje({
       {state.profile && data === hoje && (
         <Rotina perfil={state.profile} salvar={actions.atualizarPerfil} />
       )}
+      {data === hoje && <Passos />}
       {mostrarAgua && (
         <div className="card row-between water">
           <div>

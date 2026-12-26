@@ -1,3 +1,6 @@
+import { Scanner, type Leitura } from './Scanner';
+import { ensinar } from '../vision/analyzer';
+import { ScanLine } from 'lucide-react';
 import { Search, Star, Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppState, Food, MealItem, TipoRefeicao } from '../types';
@@ -17,6 +20,7 @@ const TIPOS: { id: TipoRefeicao; label: string }[] = [
 
 export interface PedidoRegistro {
   seq: number;
+  foto?: boolean;
   tipo: TipoRefeicao;
   data: string;
   /** Quando > 0, mostra a sugestão opcional de "comer de volta" após um treino. */
@@ -26,13 +30,18 @@ export interface PedidoRegistro {
 const LANCHES_SUGERIDOS = ['banana_prata', 'iogurte_grego_natural', 'maca', 'queijo_minas'];
 
 interface Props {
+  usuario: string;
   state: AppState;
   actions: CapibaActions;
   pedido: PedidoRegistro;
+  aoAbrirFoto: () => void;
   onDispensarSugestao: () => void;
 }
 
-export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Props) {
+export function TabRegistrar({ usuario, state, actions, pedido, aoAbrirFoto, onDispensarSugestao }: Props) {
+  const [revisao, revisar] = useState(0);
+  const [scanner, abrirScanner] = useState(false);
+  const [leitura, definirLeitura] = useState<Leitura | null>(null);
   const [termo, setTermo] = useState('');
   const [categoria, setCategoria] = useState<string | null>(null);
   const [soFavoritos, setSoFavoritos] = useState(false);
@@ -46,6 +55,10 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
   // Sincroniza o tipo/data ao chegar pelo botão "+" de uma refeição do Hoje
   // ou pelo "Comer de volta" de um treino.
   useEffect(() => {
+    abrirScanner(!!pedido.foto);
+    if (pedido.foto) { revisar(0); aoAbrirFoto(); }
+    definirLeitura(null);
+    setSelecionado(null);
     setTipo(pedido.tipo);
     setDataRegistro(pedido.data);
     setTermo('');
@@ -75,10 +88,19 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
       unidade: dados.unidade,
       quantidadeBase: dados.quantidadeBase,
       nutrients: dados.nutrients,
-      origem: 'catalogo',
+      origem: leitura ? 'ia' : 'catalogo',
     };
     actions.adicionarItem(dataRegistro, tipo, item);
-    setAviso(`${selecionado.nome} adicionado (${fmtQuantidade(dados.quantidade)} ${dados.unidade}).`);
+    let mensagem = `${selecionado.nome} adicionado (${fmtQuantidade(dados.quantidade)} ${dados.unidade}).`;
+    if (leitura?.vetor) {
+      try {
+        ensinar(usuario, { vetor: leitura.vetor, foodId: selecionado.id, quantidadeBase: dados.quantidadeBase });
+      } catch { mensagem += ' O modelo não pôde guardar este exemplo.'; }
+    }
+    setAviso(mensagem);
+    definirLeitura(null);
+    if (leitura?.maisItens) revisar(n => n + 1);
+    else abrirScanner(false);
     setSelecionado(null);
     setQuantidadeSugestao(undefined);
     if (pedido.sugestaoKcal) onDispensarSugestao();
@@ -137,6 +159,14 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
           </div>
         </div>
       )}
+
+      {scanner ? <Scanner usuario={usuario} revisao={revisao} aoFechar={() => abrirScanner(false)}
+        aoEscolher={(food, dados) => {
+          definirLeitura(dados);
+          setSelecionado(food);
+          setQuantidadeSugestao(dados.habitual);
+        }} /> : <button className="btn btn-secondary abrir-foto" type="button"
+          onClick={() => { revisar(0); abrirScanner(true); setAviso(''); }}><ScanLine size={19}/> Identificar por foto</button>}
 
       <div className="control">
         <Search size={21} />
@@ -204,7 +234,7 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
       </div>
 
       {selecionado && (
-        <Modal label="Registrar alimento" onFechar={() => { setSelecionado(null); setQuantidadeSugestao(undefined); }}>
+        <Modal label="Registrar alimento" onFechar={() => { setSelecionado(null); definirLeitura(null); setQuantidadeSugestao(undefined); }}>
             <div className="card stack">
               <div className="field">
                 <label>Refeição</label>
@@ -234,13 +264,17 @@ export function TabRegistrar({ state, actions, pedido, onDispensarSugestao }: Pr
               </div>
             </div>
 
+            {leitura && <p className="notice info">
+              {leitura.habitual ? 'Porção habitual sugerida com base nos seus registros.' : 'A quantidade inicial é apenas uma referência.'}
+              {' '}Confira a porção real. A foto não mede o peso.
+            </p>}
             <ItemEditor
               food={selecionado}
               quantidadeInicial={quantidadeSugestao ?? 100}
               inline
               bloqueado={dataInvalida}
               onSalvar={salvar}
-              onCancelar={() => { setSelecionado(null); setQuantidadeSugestao(undefined); }}
+              onCancelar={() => { setSelecionado(null); definirLeitura(null); setQuantidadeSugestao(undefined); }}
             />
         </Modal>
       )}

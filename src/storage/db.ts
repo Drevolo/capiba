@@ -186,6 +186,8 @@ function validar(parsed: unknown): Partial<AppState> {
     data(h.date, 'hydration[].date');
     unica('hydration.date', h.date);
     numero(h.ml, 0, 100000, 'hydration[].ml');
+    if (h.avisos !== undefined && (!Array.isArray(h.avisos) ||
+        !h.avisos.every(id => typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id)))) falhar('Avisos de água inválidos.');
   }
 
   for (const w of array(parsed.workouts ?? [], 'workouts')) {

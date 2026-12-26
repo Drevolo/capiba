@@ -2,6 +2,7 @@ import { Mail, LockKeyhole, Eye, EyeOff, ArrowRight, ShieldCheck, CircleUserRoun
 import { useEffect, useState, type FormEvent } from 'react';
 import type { AuthActions, StatusSync } from '../state/useAuth';
 import { avisoRetornoEmail, sincronizacaoConfigurada } from '../services/supabase';
+import { cofre } from '../services/sessaoAndroid';
 
 const STATUS: Record<StatusSync, { texto: string; estilo: string }> = {
   desligada: { texto: 'Verificando acesso', estilo: 'pill' },
@@ -168,12 +169,12 @@ export function TabConta({
             <p className="muted small" style={{ marginTop: 8, lineHeight: 1.55 }}>
               O diário abre após a primeira sincronização. Durante uma sessão válida, você pode
               registrar alterações sem internet. Elas serão enviadas quando a conexão voltar.
-              Sair bloqueia o acesso e mantém os dados salvos neste navegador.
+              Sair bloqueia o acesso e mantém o diário salvo neste dispositivo.
             </p>
             <p className="muted small" style={{ lineHeight: 1.55 }}>
-              <strong>Segurança:</strong> seu login fica apenas na memória, sem token salvo no
-              computador ou celular. Ao fechar ou recarregar o app, a sessão é encerrada e você
-              precisará entrar novamente.
+              {cofre
+                ? 'Sua sessão fica protegida neste celular. Para exigir a senha na próxima abertura, toque em Sair.'
+                : 'Seu login fica apenas na memória da aba. Ao fechar ou recarregar a página, você precisará entrar novamente.'}
             </p>
           </div>
         </div>
@@ -247,7 +248,8 @@ export function TabConta({
 
           <p className="access-note">
             <ShieldCheck size={18} />
-            {modo === 'criar' ? 'Confirme seu email para configurar seu perfil.' : 'Sua sessão termina ao recarregar a página.'}
+            {modo === 'criar' ? 'Confirme seu email para configurar seu perfil.'
+              : cofre ? 'Você continuará conectado neste celular.' : 'Sua sessão termina ao recarregar a página.'}
           </p>
         </div>
       )}

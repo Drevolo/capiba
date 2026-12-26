@@ -6,25 +6,29 @@ export interface EstadoCompanheiro {
   xp: number;
   nivel: number;
   diasConsistentes: number;
+  sequencia: ReturnType<typeof sequenciaAtiva>;
   conquistas: { id: string; titulo: string; descricao: string }[];
   humor: string;
 }
 
-/** Dias consecutivos (até hoje ou ontem) com pelo menos 2 refeições registradas. */
-function calcularSequencia(state: AppState): number {
-  const porDia = new Map<string, number>();
-  for (const m of state.meals) {
-    porDia.set(m.date, (porDia.get(m.date) ?? 0) + m.items.length);
-  }
-
-  let cursor = hojeISO();
-  if ((porDia.get(cursor) ?? 0) < 2) cursor = addDays(cursor, -1);
-  let sequencia = 0;
-  while ((porDia.get(cursor) ?? 0) >= 2) {
-    sequencia++;
+// A sequência usa datas locais e é recalculada após edições, exclusões e sincronização.
+export function sequenciaAtiva(state: Pick<AppState, 'meals' | 'hydration' | 'workouts'>, hoje = hojeISO()) {
+  const ativos = new Set<string>();
+  for (const m of state.meals) if (m.items.length) ativos.add(m.date);
+  for (const h of state.hydration) if (h.ml > 0) ativos.add(h.date);
+  for (const t of state.workouts) if (t.duracaoMin > 0) ativos.add(t.date);
+  const hojeAtivo = ativos.has(hoje);
+  let cursor = hojeAtivo ? hoje : addDays(hoje, -1);
+  let dias = 0;
+  while (ativos.has(cursor)) {
+    dias++;
     cursor = addDays(cursor, -1);
   }
-  return sequencia;
+  const semana = Array.from({ length: 7 }, (_, i) => {
+    const dia = addDays(hoje, i - 6);
+    return { dia, ativo: ativos.has(dia) };
+  });
+  return { dias, hojeAtivo, semana };
 }
 
 export function estadoCompanheiro(
@@ -35,7 +39,8 @@ export function estadoCompanheiro(
   const itens = state.meals.reduce((acc, m) => acc + m.items.length, 0);
   const xp = itens * 10 + state.hydration.length * 2 + state.workouts.length * 15;
   const nivel = Math.floor(xp / 100) + 1;
-  const diasConsistentes = calcularSequencia(state);
+  const sequencia = sequenciaAtiva(state);
+  const diasConsistentes = sequencia.dias;
 
   const conquistas: EstadoCompanheiro['conquistas'] = [];
   if (itens >= 1) {
@@ -84,5 +89,5 @@ export function estadoCompanheiro(
     humor = 'Dia novo, sem cobrança. Quando comer algo, me chama 📷';
   }
 
-  return { xp, nivel, diasConsistentes, conquistas, humor };
+  return { xp, nivel, diasConsistentes, sequencia, conquistas, humor };
 }

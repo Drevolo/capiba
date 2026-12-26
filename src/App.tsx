@@ -1,3 +1,5 @@
+import { sequenciaAtiva } from './domain/companion';
+import { ContextoPassos, usePassos } from './components/Passos';
 import { House, CirclePlus, Dumbbell, ChartNoAxesCombined, CircleUserRound, type LucideIcon } from 'lucide-react';
 import { BoasVindas, Marca } from './components/Marca';
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +15,7 @@ import { TabHoje } from './components/TabHoje';
 import { TabRegistrar, type PedidoRegistro } from './components/TabRegistrar';
 import { TabTreino } from './components/TabTreino';
 import { TabInsights } from './components/TabInsights';
+import { useResumoWidget } from './components/Widget';
 import { TabCapiba } from './components/TabCapiba';
 import { TabConta } from './components/TabConta';
 import { ItemEditor } from './components/ItemEditor';
@@ -29,6 +32,9 @@ const ABAS: { id: Exclude<Aba, 'conta'>; label: string; icon: LucideIcon }[] = [
 
 export default function App() {
   const sessao = useSessao();
+  if (sessao.restaurando) {
+    return <div className="app-shell"><main className="main"><Marca /><p role="status">Restaurando sua sessão…</p></main></div>;
+  }
   return <Conta key={sessao.user?.id ?? 'login'} sessao={sessao} />;
 }
 
@@ -52,18 +58,84 @@ function Conta({ sessao }: { sessao: ReturnType<typeof useSessao> }) {
 
 function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }) {
   const { state } = actions;
+  const [pedidoPeso, setPedidoPeso] = useState(0);
   const [aba, setAba] = useState<Aba>('hoje');
   const inicio = useRef<HTMLDivElement>(null);
   useEffect(() => {
     inicio.current?.scrollIntoView?.({ block: 'start' });
   }, [aba]);
   const [dataSelecionada, setDataSelecionada] = useState(hojeISO());
+  const [diaAtual, setDiaAtual] = useState(hojeISO());
+  const passos = usePassos(auth.user?.id ?? '', diaAtual);
+  useResumoWidget(state, auth.user?.id ?? '', passos);
+  useEffect(() => {
+    function conferirDia() {
+      const dia = hojeISO();
+      if (dia === diaAtual) return;
+      setDiaAtual(dia);
+      setDataSelecionada(data => data === diaAtual ? dia : data);
+    }
+    const amanha = new Date();
+    amanha.setHours(24, 0, 0, 0);
+    const timer = window.setTimeout(conferirDia, amanha.getTime() - Date.now() + 100);
+    document.addEventListener('visibilitychange', conferirDia);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', conferirDia);
+    };
+  }, [diaAtual]);
   const [pedidoRegistro, setPedidoRegistro] = useState<PedidoRegistro>({
     seq: 0,
     tipo: 'almoco',
     data: hojeISO(),
   });
   const [edicao, setEdicao] = useState<{ mealId: string; item: MealItem } | null>(null);
+
+  const configurado = state.profile?.onboarded;
+  const receberAgua = actions.receberAgua;
+  useEffect(() => {
+    if (!configurado || !window.CapibaAndroid || actions.estadoCorrompido) return;
+    receberAgua();
+    window.addEventListener('capiba:agua', receberAgua);
+    document.addEventListener('visibilitychange', receberAgua);
+    return () => {
+      window.removeEventListener('capiba:agua', receberAgua);
+      document.removeEventListener('visibilitychange', receberAgua);
+    };
+  }, [configurado, receberAgua, actions.estadoCorrompido]);
+  useEffect(() => {
+    const p = state.profile;
+    if (!p?.onboarded || !auth.user || !window.CapibaAndroid?.diario) return;
+    const { dias, hojeAtivo } = sequenciaAtiva(state, diaAtual);
+    const ml = state.hydration.find(h => h.date === diaAtual)?.ml ?? 0;
+    window.CapibaAndroid.diario(auth.user.id, p.nome.trim().split(/\s/)[0].slice(0, 20),
+      diaAtual, ml, p.metaAguaMl, p.mostrarAgua, dias, hojeAtivo);
+  }, [state, diaAtual, auth.user]);
+  const pesouHoje = state.measurements.some(m => m.date === diaAtual);
+  useEffect(() => {
+    if (configurado) window.CapibaAndroid?.peso?.(pesouHoje ? diaAtual : '');
+  }, [configurado, diaAtual, pesouHoje]);
+  useEffect(() => {
+    if (!configurado || !window.CapibaAndroid) return;
+    function navegar(evento: Event) {
+      const tipo = (evento as CustomEvent<number>).detail;
+      const destino = tipo === 6 ? 'registrar' : (['hoje', 'registrar', 'treino', 'insights'] as const)[tipo];
+      if (!destino) return;
+      const data = hojeISO();
+      setDataSelecionada(data);
+      setEdicao(null);
+      if (destino === 'registrar') {
+        const hora = new Date().getHours();
+        const refeicao = hora < 11 ? 'cafe' : hora < 15 ? 'almoco' : hora < 18 ? 'lanche' : 'jantar';
+        setPedidoRegistro(p => ({ seq: p.seq + 1, tipo: refeicao, data, foto: tipo === 6 }));
+      }
+      if (destino === 'insights') setPedidoPeso(n => n + 1);
+      setAba(destino);
+    }
+    window.addEventListener('capiba:atalho', navegar);
+    window.CapibaAndroid.pronto();
+    return () => window.removeEventListener('capiba:atalho', navegar);
+  }, [configurado]);
 
   const avisos = (
     <>
@@ -119,6 +191,7 @@ function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }
 
   return (
     <div ref={inicio} className="app-shell diary">
+      <ContextoPassos.Provider value={passos}>
       <main className="main" key={aba}>
         {avisos}
         {auth.status === 'erro' && aba !== 'conta' && (
@@ -148,16 +221,18 @@ function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }
 
         {aba === 'registrar' && (
           <TabRegistrar
+            usuario={auth.user!.id}
             state={state}
             actions={actions}
             pedido={pedidoRegistro}
+            aoAbrirFoto={() => setPedidoRegistro(p => ({ ...p, foto: false }))}
             onDispensarSugestao={dispensarSugestao}
           />
         )}
 
         {aba === 'treino' && <TabTreino state={state} actions={actions} onComerDeVolta={comerDeVolta} />}
 
-        {aba === 'insights' && <TabInsights state={state} actions={actions} meta={metaBase} />}
+        {aba === 'insights' && <TabInsights key={pedidoPeso} state={state} actions={actions} meta={metaBase} />}
 
         {aba === 'capiba' && (
           <TabCapiba
@@ -171,6 +246,7 @@ function Diario({ actions, auth }: { actions: CapibaActions; auth: AuthActions }
 
         {aba === 'conta' && <TabConta auth={auth} onVoltar={() => setAba('capiba')} />}
       </main>
+      </ContextoPassos.Provider>
 
       <nav className="bottom-nav" aria-label="Navegação principal">
         <Marca />
